@@ -84,3 +84,19 @@ The Results panel's **Export** button downloads the complete JSON report as
 `<input-name>-analysis.json`, including summary, model/preprocessor information,
 all predictions, ground truth and feature statistics. Table filters and pagination
 do not limit the exported report.
+
+## Saved analysis history
+
+Every successful web `POST /predict` saves this entire response as a JSON file and
+its summary in SQLite. Direct calls to the standalone analyzer remain stateless.
+The database schema is in `backend/app/schema.sql`, and reports are stored in
+`backend/app/db/reports/`. The previous upload-inspection event log is removed.
+
+`GET /analyses?limit=10&offset=0` returns `{items, total}`, newest run first. Each item
+contains `id`, `created_at` (the save time), and the full `summary`. The list does not
+load per-row predictions. `GET /analyses/{id}/report` downloads the original complete
+report for that run.
+
+The **Recent Activities** navigation tab provides a paginated summary table and an
+Export JSON button for each run. The dashboard card displays only the two latest
+runs and links to that tab. Original uploaded CSV/JSON files are not retained.

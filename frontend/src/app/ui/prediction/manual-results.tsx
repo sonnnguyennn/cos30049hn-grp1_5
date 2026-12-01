@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { ChevronDown, ChevronUp, ShieldAlert, ShieldCheck } from 'lucide-react';
 import PredictionTable from './prediction-table';
 import type { Analysis } from './types';
+import { downloadAnalysis } from './download-analysis';
 
 type Props = { result: Analysis | null };
 
@@ -55,19 +56,6 @@ export default function ManualResults({ result }: Props) {
         },
     ];
 
-    function exportReport() {
-        const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        const name = (summary.file_name ?? 'traffic').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_');
-        link.href = url;
-        link.download = `${name}-analysis.json`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
     return (
         <div className="flex min-w-0 w-full flex-col gap-5 rounded-4xl bg-white p-6 text-gray-600 sm:p-10">
             <div className="flex items-center gap-5 sm:gap-10">
@@ -87,7 +75,7 @@ export default function ManualResults({ result }: Props) {
                 <div><dt className="text-xl">Malicious records</dt><dd className="text-2xl font-semibold">{(summary.malicious_rate * 100).toFixed(2)}%</dd></div>
             </dl>
 
-            <button type="button" onClick={exportReport} title="Download full analysis as JSON" className="mt-10 h-15 cursor-pointer rounded-4xl bg-gray-900 text-2xl text-amber-50 hover:bg-gray-800">Export</button>
+            <button type="button" onClick={() => downloadAnalysis(result)} title="Download full analysis as JSON" className="mt-10 h-15 cursor-pointer rounded-4xl bg-gray-900 text-2xl text-amber-50 hover:bg-gray-800">Export</button>
             <button
                 type="button" onClick={() => setShowDetails(!showDetails)}
                 aria-expanded={showDetails} aria-controls={detailsId}

@@ -19,8 +19,9 @@ Start the [FastAPI backend](backend/README.md) and [Next.js frontend](frontend/R
 in separate terminals. The frontend connects to `http://127.0.0.1:8000` by default.
 The dashboard is at `http://localhost:3000/dashboard`.
 
-The application currently supports upload inspection and log viewing. Connecting the
-accepted classifier to the web application remains separate integration work.
+The application classifies CSV/JSON uploads using the accepted model and saves each
+analysis summary and full JSON report. Recent Activities lists saved runs with
+report exports; the dashboard shows the latest two analyses.
 
 To test the accepted model directly with real benign and malicious examples, see
 the [sample prediction guide](ml/docs/experiments/sample_prediction.md).
