@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app import analyze_csv as analyzer, predictor
+from backend.app import analysis_store as store, analyze_csv as analyzer, predictor
 from backend.app.main import app
 
 
@@ -67,16 +67,6 @@ def test_invalid_frozen_feature_order_returns_503(tmp_path, monkeypatch):
     assert result.json() == {"detail": "The prediction model is unavailable; contact the operator"}
 
 
-def test_startup_inspection_and_logs_use_isolated_database(tmp_path, monkeypatch):
-    from backend.app import log_store
-    monkeypatch.setattr(log_store, "DB_PATH", tmp_path / "traffic.db")
-    with TestClient(app) as client:
-        assert client.get("/logs").json() == []
-        result = client.post("/files/inspect", files={"file": ("sample.csv", b"a,b\n")})
-        assert result.status_code == 200 and result.json()["size_bytes"] == 4
-        assert client.get("/logs").json()[0]["event"] == "upload_inspected"
-
-
 def test_xgboost_prediction_failure_is_service_error(monkeypatch):
     class BrokenModel:
         def predict(self, _data):
@@ -106,10 +96,12 @@ def test_model_info_describes_the_frozen_model():
     assert set(info.runtime) == {"numpy", "xgboost"}
 
 
-def test_model_info_matches_prediction_summary():
-    client = TestClient(app)
-    info = client.get("/model/info").json()
-    summary = client.post("/predict", files={"file": ("data.json", input_file())}).json()["summary"]
+def test_model_info_matches_prediction_summary(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "traffic.db")
+    monkeypatch.setattr(store, "REPORT_DIR", tmp_path / "reports")
+    with TestClient(app) as client:
+        info = client.get("/model/info").json()
+        summary = client.post("/predict", files={"file": ("data.json", input_file())}).json()["summary"]
     assert summary["model"]["id"] == info["model_id"]
     assert summary["model"]["sha256"] == info["model_sha256"]
     assert summary["features"] == info["feature_count"]

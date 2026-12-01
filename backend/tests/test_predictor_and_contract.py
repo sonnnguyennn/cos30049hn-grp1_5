@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from backend.app import analysis_store as store
 from backend.app import analyze_csv as analyzer
 from backend.app import live_schemas as s
 from backend.app.main import app
@@ -79,13 +80,15 @@ def test_predictor_agrees_with_upload_pipeline():
     assert [r["label"] for r in api["results"]] == shared["labels"]
 
 
-def test_existing_predict_endpoint_still_works_with_json_and_csv():
-    client = TestClient(app)
-    for name, mime in (("predict_input.json", "application/json"), ("predict_input.csv", "text/csv")):
-        body = (EXAMPLES / name).read_bytes()
-        response = client.post("/predict", files={"file": (name, body, mime)})
-        assert response.status_code == 200, response.text
-        assert [r["label"] for r in response.json()["results"]] == ["benign", "benign", "malicious"]
+def test_existing_predict_endpoint_still_works_with_json_and_csv(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "traffic.db")
+    monkeypatch.setattr(store, "REPORT_DIR", tmp_path / "reports")
+    with TestClient(app) as client:
+        for name, mime in (("predict_input.json", "application/json"), ("predict_input.csv", "text/csv")):
+            body = (EXAMPLES / name).read_bytes()
+            response = client.post("/predict", files={"file": (name, body, mime)})
+            assert response.status_code == 200, response.text
+            assert [r["label"] for r in response.json()["results"]] == ["benign", "benign", "malicious"]
 
 
 # --- live data contract ------------------------------------------------------------------

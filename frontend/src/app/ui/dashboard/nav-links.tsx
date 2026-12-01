@@ -9,6 +9,7 @@ const links = [
     {Name: 'Dataset Explorer', href: '/dashboard/dataset-explorer'},
     {Name: 'Model Evaluation', href: '/dashboard/model-evaluation'},
     {Name: 'Prediction', href: '/dashboard/prediction'},
+    {Name: 'Recent Activities', href: '/dashboard/recent-activities'},
     {Name: 'Edge Benchmark', href: '/dashboard/edge-benchmark'},
     {Name: 'Goon Corner', href: '/dashboard/goon'},
 ]
@@ -28,7 +29,7 @@ export default function NavLinks() {
                         key={link.Name}
                         href={link.href}
                         aria-current={isActive ? 'location' : undefined}
-                        className={clsx("flex rounded-2xl",
+                        className={clsx("flex cursor-pointer rounded-2xl hover:bg-[#BFE5D7]",
                             {"flex w-full rounded-2xl bg-[#ddf1ea]" : isActive}
                         )}
                         >

@@ -1,3 +1,5 @@
+import type { Analysis } from '../ui/prediction/types';
+
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/,"")
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -9,6 +11,30 @@ export type FileInfo = {
   size_bytes: number;
   content_type: string | null;
 };
+
+export type AnalysisRun = {
+  id: number;
+  created_at: string;
+  summary: Analysis['summary'];
+};
+
+export type AnalysisHistory = { items: AnalysisRun[]; total: number };
+
+export async function getAnalyses(limit = 10, offset = 0, signal?: AbortSignal): Promise<AnalysisHistory> {
+  const data = await requestJson(`/analyses?limit=${limit}&offset=${offset}`, { cache: 'no-store', signal });
+  if (!isRecord(data) || !Array.isArray(data.items) || typeof data.total !== 'number') {
+    throw new Error('Unexpected analysis history response');
+  }
+  return data as AnalysisHistory;
+}
+
+export async function getAnalysisReport(id: number): Promise<Analysis> {
+  const data = await requestJson(`/analyses/${id}/report`, { cache: 'no-store' });
+  if (!isRecord(data) || data.schema_version !== 'traffic_analysis_v2' || !Array.isArray(data.results)) {
+    throw new Error('Unexpected analysis report response');
+  }
+  return data as Analysis;
+}
 
 async function requestJson(
   path: string,
@@ -24,7 +50,8 @@ async function requestJson(
   }
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${JSON.stringify(data)}`);
+    throw new Error(isRecord(data) && typeof data.detail === 'string'
+      ? data.detail : `Request failed (HTTP ${response.status})`);
   }
   return data;
 }

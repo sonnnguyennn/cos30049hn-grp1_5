@@ -46,3 +46,19 @@ Sample names, when provided, must be nonblank strings of at most 200 characters.
 ## View and export
 
 Manual Analysis supports search by name or row number, prediction and match filters, sorting and pagination. The batch summary covers the entire upload. **Export** saves the full report as `<input-name>-analysis.json`, including rows outside the current table view.
+
+## Saved analysis history
+
+Every successful web `POST /predict` saves this entire response as a JSON file and
+its summary in SQLite. Direct calls to the standalone analyzer remain stateless.
+The database schema is in `backend/app/schema.sql`, and reports are stored in
+`backend/app/db/reports/`. The previous upload-inspection event log is removed.
+
+`GET /analyses?limit=10&offset=0` returns `{items, total}`, newest run first. Each item
+contains `id`, `created_at` (the save time), and the full `summary`. The list does not
+load per-row predictions. `GET /analyses/{id}/report` downloads the original complete
+report for that run.
+
+The **Recent Activities** navigation tab provides a paginated summary table and an
+Export JSON button for each run. The dashboard card displays only the two latest
+runs and links to that tab. Original uploaded CSV/JSON files are not retained.

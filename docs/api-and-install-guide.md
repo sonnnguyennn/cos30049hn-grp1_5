@@ -257,7 +257,7 @@ and a full Pi-to-backend-to-UI run still need to be completed and verified.
 
 | Method and path | Purpose |
 | --- | --- |
-| `POST /predict` | Classify an uploaded CSV or JSON file |
+| `POST /predict` | Classify an uploaded CSV or JSON file and save the report |
 | `GET /model/info` | Model name, SHA-256, threshold and the 115 feature names |
 | `GET /live/limits` | Live limits and thresholds |
 | `POST /live/sessions` | Start a live session |
@@ -266,8 +266,9 @@ and a full Pi-to-backend-to-UI run still need to be completed and verified.
 | `POST /live/sessions/{id}/heartbeat` | Pi keep-alive |
 | `GET /live/sessions/{id}/events` | Poll new events with `after_seq` |
 | `GET /live/sessions/{id}/status` | Connection state and counters |
-| `POST /files/inspect` | Check an upload and log it; does not classify |
-| `GET /logs` | Recent activity (`limit` 1 to 200) |
+| `POST /files/inspect` | Check an upload and return its metadata |
+| `GET /analyses` | List saved analysis summaries with `limit` and `offset` |
+| `GET /analyses/{id}/report` | Download a saved JSON report |
 
 The full request and response schemas are in the interactive documentation at
 <http://127.0.0.1:8000/docs>. Design details for the live API are in

@@ -1,20 +1,24 @@
 import json
 import logging
+from contextlib import asynccontextmanager
 
 import numpy as np
 import xgboost as xgb
-from fastapi import FastAPI, HTTPException, UploadFile, Query
+
+from fastapi import FastAPI, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from contextlib import asynccontextmanager
 from starlette.concurrency import run_in_threadpool
-from .log_store import init_db, read_logs, write_log
-from .responses import AnalysisResponse
-from .upload_limits import MAX_UPLOAD_BYTES, UPLOAD_LIMIT_MESSAGE
+
+from .analysis_store import get_report, init_db, list_analyses, save_analysis
 from .analyze_csv import analyze_file, load_model
 from .live import register_live
 from .live_schemas import ModelInfo
 from .predictor import N_FEATURES, THRESHOLD
+from .responses import AnalysisResponse
+from .upload_limits import MAX_UPLOAD_BYTES, UPLOAD_LIMIT_MESSAGE
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -49,13 +53,6 @@ class FileInfo(BaseModel):
     size_bytes: int
     content_type: str | None
 
-class LogEntry(BaseModel):
-    id: int
-    created_at: str
-    event: str
-    message: str
-    filename: str | None
-
 @app.post("/goon")
 def goon(body: GoonRequest) -> GoonResponse:
     return GoonResponse(message=f"Message from server: Currently gooning {body.name} at the moment :3")
@@ -85,9 +82,20 @@ def get_model_info():
     )
 
 
-@app.get("/logs", response_model=list[LogEntry])
-def get_logs(limit: int = Query(default=50, ge=1, le=200)):
-    return read_logs(limit)
+@app.get("/analyses")
+def get_analyses(
+    limit: int = Query(default=10, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    return list_analyses(limit, offset)
+
+
+@app.get("/analyses/{analysis_id}/report")
+def download_report(analysis_id: int):
+    path = get_report(analysis_id)
+    if path is None:
+        raise HTTPException(404, "Analysis report not found")
+    return FileResponse(path, media_type="application/json", filename=f"analysis-{analysis_id}.json")
 
 @app.post("/files/inspect")
 async def inspect_file(file: UploadFile) -> FileInfo:
@@ -112,13 +120,6 @@ async def inspect_file(file: UploadFile) -> FileInfo:
     finally:
         await file.close()
 
-    await run_in_threadpool(
-        write_log,
-        "upload_inspected",
-        f"Inspected {size} bytes",
-        filename,
-    )
-
     return FileInfo(
         filename=filename,
         size_bytes=size,
@@ -142,10 +143,13 @@ async def predict_file(file: UploadFile):
         await file.close()
 
     try:
-        return await run_in_threadpool(analyze_file, content, file.filename or "")
+        result = await run_in_threadpool(analyze_file, content, file.filename or "")
     except ValueError as error:
         raise HTTPException(400, str(error))
     except (OSError, RuntimeError) as error:
-        import logging
         logging.getLogger(__name__).error("Prediction resource unavailable: %s", error)
-        raise HTTPException(503, "The prediction model is unavailable; contact the operator") from error
+        raise HTTPException(503, MODEL_UNAVAILABLE_MESSAGE) from error
+
+    response = AnalysisResponse.model_validate(result)
+    await run_in_threadpool(save_analysis, response.model_dump(mode="json"))
+    return response

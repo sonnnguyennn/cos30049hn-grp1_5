@@ -1,6 +1,6 @@
 # IoTGuard backend
 
-The FastAPI service validates manual-analysis uploads, runs the frozen N-BaIoT model and stores activity logs in SQLite. Its live API receives predictions made on the Pi and exposes them to the dashboard.
+The FastAPI service validates manual-analysis uploads, runs the frozen N-BaIoT model and stores analysis summaries in SQLite and full JSON reports on disk. Its live API receives predictions made on the Pi and exposes them to the dashboard.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Open [Swagger](http://127.0.0.1:8000/docs). The [frontend](../frontend/README.md
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /predict` | Return N-BaIoT predictions and a `traffic_analysis_v2` report for a CSV or JSON upload. |
+| `POST /predict` | Analyze a CSV or JSON upload and save the resulting `traffic_analysis_v2` report. |
 | `GET /model/info` | Return the frozen model identity, hash and feature order. |
 | `GET /live/limits` | Return event batch, history and connection limits. |
 | `POST /live/sessions` | Create a session and return the ID to use on the Pi. |
@@ -27,8 +27,9 @@ Open [Swagger](http://127.0.0.1:8000/docs). The [frontend](../frontend/README.md
 | `GET /live/sessions/{id}/events` | Poll new predictions with the `after_seq` cursor. |
 | `GET /live/sessions/{id}/status` | Return connection state and session counters. |
 | `POST /live/sessions/{id}/stop` | Stop a session. |
-| `POST /files/inspect` | Check that an upload is nonempty and within the size limit, then log the inspection. |
-| `GET /logs` | Return recent activity. The `limit` query parameter accepts 1–200 and defaults to 50. |
+| `POST /files/inspect` | Check that an upload is nonempty and within the size limit, then return its metadata. |
+| `GET /analyses` | List saved summaries newest first as `{items, total}`. Supports `limit` (1–100) and `offset` (0 or greater). |
+| `GET /analyses/{id}/report` | Download the full JSON report for a saved run. |
 | `POST /goon` | Serve the existing dashboard demo. |
 
 The [API and installation guide](../docs/api-and-install-guide.md) includes commands for the full session flow. Live sessions and their event history are held in memory, so run one backend worker. A server restart or development reload clears them. The localhost address above accepts calls from the same laptop; a Pi needs a reachable backend address before network integration can be tested.
@@ -37,7 +38,7 @@ The upload size limit defaults to 100 MiB (`IOTGUARD_MAX_UPLOAD_MB`). Prediction
 
 The [shared loader](app/predictor.py) reads the model and freeze manifest from the repository by default. For alternate locations, set `IOTGUARD_MODEL_PATH` and `IOTGUARD_FREEZE_PATH` before startup. On first model load, the loader checks its SHA-256 against the manifest.
 
-Startup creates `app/db/traffic.db` if needed. SQLite data and journal files are ignored by Git. Back up the database to keep local activity history.
+Startup applies [schema.sql](app/schema.sql) to `app/db/traffic.db`. It creates the `analyses` table and removes the old upload-inspection `logs` table. Each successful upload creates a separate run. The backend saves the summary in SQLite and the full response in `app/db/reports/`. Back up the database and report directory together to keep analysis history. Git ignores both.
 
 ## Run tests
 
