@@ -7,7 +7,9 @@ name = "backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi[standard]",
+    "fastapi[standard]==0.165.1",
+    # FastAPI 0.165.1 still passes positional arguments to get_logger.
+    "opentelemetry-api==1.45.2",
     "numpy>=1.26,<3",
     "xgboost==3.2.0",
 ]

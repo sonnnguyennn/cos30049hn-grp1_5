@@ -1,17 +1,16 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, ShieldAlert, ShieldCheck } from 'lucide-react';
+import PredictionCharts from './prediction-charts';
+import PredictionFilters, { applyFilters, emptyFilters, isFiltered } from './prediction-filters';
 import PredictionTable from './prediction-table';
 import type { Analysis } from './types';
-import { downloadAnalysis } from './download-analysis';
+import { downloadAnalysis, downloadRowsCsv, fileBaseName } from './download-analysis';
 
 type Props = { result: Analysis | null };
 
 export default function ManualResults({ result }: Props) {
-    const [showDetails, setShowDetails] = useState(false);
-    const detailsId = useId();
-
     if (!result) {
         return (
             <div className="w-full rounded-4xl bg-white p-8 sm:p-10">
@@ -20,6 +19,14 @@ export default function ManualResults({ result }: Props) {
             </div>
         );
     }
+    return <AnalysisResults key={result.summary.completed_at} result={result} />;
+}
+
+function AnalysisResults({ result }: { result: Analysis }) {
+    const [showDetails, setShowDetails] = useState(false);
+    const [filters, setFilters] = useState(emptyFilters);
+    const detailsId = useId();
+    const rows = useMemo(() => applyFilters(result.results, filters), [result.results, filters]);
 
     const { summary, runtime } = result;
     const hasMalicious = summary.malicious > 0;
@@ -75,7 +82,12 @@ export default function ManualResults({ result }: Props) {
                 <div><dt className="text-xl">Malicious records</dt><dd className="text-2xl font-semibold">{(summary.malicious_rate * 100).toFixed(2)}%</dd></div>
             </dl>
 
-            <button type="button" onClick={() => downloadAnalysis(result)} title="Download full analysis as JSON" className="mt-10 h-15 cursor-pointer rounded-4xl bg-gray-900 text-2xl text-amber-50 hover:bg-gray-800">Export</button>
+            <button type="button" onClick={() => downloadAnalysis(result)} title="Download full analysis as JSON" className="mt-10 min-h-15 cursor-pointer rounded-4xl bg-gray-900 px-6 py-2 text-lg text-amber-50 hover:bg-gray-800 sm:text-2xl">Export full report (JSON, all {summary.rows.toLocaleString()} rows)</button>
+
+            <PredictionFilters filters={filters} setFilters={setFilters} shown={rows.length} total={result.results.length}
+                onExport={() => downloadRowsCsv(result, rows, isFiltered(filters))} />
+            <PredictionCharts rows={rows} total={result.results.length} threshold={summary.threshold} fileBase={fileBaseName(result)} />
+
             <button
                 type="button" onClick={() => setShowDetails(!showDetails)}
                 aria-expanded={showDetails} aria-controls={detailsId}
@@ -110,7 +122,7 @@ export default function ManualResults({ result }: Props) {
                     </dl>
                 </details>
                 <p className="text-base text-gray-500">Agreement covers only records with ground-truth labels supplied in the upload.</p>
-                <PredictionTable key={summary.completed_at} rows={result.results} />
+                <PredictionTable key={JSON.stringify(filters)} rows={rows} total={result.results.length} />
             </div>
         </div>
     );

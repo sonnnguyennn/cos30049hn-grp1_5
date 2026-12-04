@@ -1,6 +1,6 @@
 # Live monitoring API contract
 
-The live routes, [schemas](../backend/app/live_schemas.py), examples and tests are on `main` through [PR #30](https://github.com/sonnnguyennn/cos30049hn-grp1_5/pull/30). The [Pi replay runbook](pi-replay-sender.md) covers starting a session in the dashboard or Swagger and sending predictions to it.
+The live routes, [schemas](../backend/app/live_schemas.py), examples and tests are on `main` through [PR #30](https://github.com/sonnnguyennn/cos30049hn-grp1_5/pull/30). The [Pi replay runbook](pi-replay-sender.md) covers starting a session in the dashboard and sending predictions to it.
 
 ## Prediction on the Pi
 

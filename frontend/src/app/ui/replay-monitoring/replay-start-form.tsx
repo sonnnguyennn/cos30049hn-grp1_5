@@ -17,7 +17,7 @@ export default function ReplayStartForm({
       <p className="mt-1 text-gray-600">Start a session and pass its ID to the Pi replay sender.</p>
       <form onSubmit={onSubmit} className="mt-5 flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium sm:max-w-xs">
-          Source name
+          Replay name
           <input
             value={source}
             onChange={(event) => onSourceChange(event.target.value)}
