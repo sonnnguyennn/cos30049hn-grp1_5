@@ -14,6 +14,8 @@ from backend.app import analysis_store as store
 from backend.app import main
 from backend.app.analyze_csv import feature_names
 
+from contextlib import closing
+
 
 def sample_report(filename="traffic.json"):
     return {
@@ -50,11 +52,11 @@ class AnalysisHistoryTests(unittest.TestCase):
 
     def test_old_test_schema_removed_without_losing_analyses_on_restart(self):
         analysis_id = store.save_analysis(sample_report())
-        with sqlite3.connect(store.DB_PATH) as db:
+        with closing(sqlite3.connect(store.DB_PATH)) as db, db:
             db.execute("CREATE TABLE logs (message TEXT)")
             db.execute("INSERT INTO logs VALUES ('old testing event')")
         store.init_db()
-        with sqlite3.connect(store.DB_PATH) as db:
+        with closing(sqlite3.connect(store.DB_PATH)) as db:
             self.assertIsNone(db.execute(
                 "SELECT name FROM sqlite_master WHERE name = 'logs'"
             ).fetchone())
@@ -157,7 +159,7 @@ class AnalysisHistoryTests(unittest.TestCase):
         analysis_id = store.save_analysis(sample_report())
         secret = self.root / "outside.json"
         secret.write_text('{"secret": true}')
-        with sqlite3.connect(store.DB_PATH) as db:
+        with closing(sqlite3.connect(store.DB_PATH)) as db, db:
             db.execute("UPDATE analyses SET report_filename = ? WHERE id = ?",
                        ("../outside.json", analysis_id))
         self.assertEqual(self.client.get(f"/analyses/{analysis_id}/report").status_code, 404)
