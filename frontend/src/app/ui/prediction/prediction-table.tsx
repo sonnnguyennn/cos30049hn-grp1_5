@@ -2,14 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import {
-    Box, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead,
-    TablePagination, TableRow, TableSortLabel, TextField,
+    Box, Table, TableBody, TableCell, TableContainer, TableHead,
+    TablePagination, TableRow, TableSortLabel,
 } from '@mui/material';
+import { menuItemSx } from './prediction-filters';
 import type { Analysis, TrafficLabel } from './types';
 
 type SortField = 'row' | 'sample_name' | 'score' | 'confidence';
-const emptyFilters = { query: '', prediction: 'all', match: 'all' };
-const menuItemSx = { fontSize: '0.875rem', '&.Mui-selected, &.Mui-selected:hover': { bgcolor: '#DDF1EA' } };
 
 function Label({ label }: { label: TrafficLabel | null }) {
     if (label === null) return <span className="text-gray-400">Not provided</span>;
@@ -20,39 +19,20 @@ function Label({ label }: { label: TrafficLabel | null }) {
     );
 }
 
-export default function PredictionTable({ rows }: { rows: Analysis['results'] }) {
-    const [filters, setFilters] = useState(emptyFilters);
+export default function PredictionTable({ rows, total }: { rows: Analysis['results']; total: number }) {
     const [sort, setSort] = useState<{ field: SortField; direction: number }>({ field: 'row', direction: 1 });
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
-    const filtered = useMemo(() => {
-        const query = filters.query.trim().toLowerCase();
-        return rows.filter((row) => (
-            (!query || row.sample_name.toLowerCase().includes(query) || String(row.row).includes(query))
-            && (filters.prediction === 'all' || row.label === filters.prediction)
-            && (filters.match === 'all' || (filters.match === 'unknown'
-                ? row.correct === null : row.correct === (filters.match === 'correct')))
-        )).sort((a, b) => {
-            const difference = sort.field === 'sample_name'
-                ? a.sample_name.localeCompare(b.sample_name, undefined, { numeric: true })
-                : a[sort.field] - b[sort.field];
-            return difference * sort.direction || a.row - b.row;
-        });
-    }, [rows, filters, sort]);
+    const sorted = useMemo(() => [...rows].sort((a, b) => {
+        const difference = sort.field === 'sample_name'
+            ? a.sample_name.localeCompare(b.sample_name, undefined, { numeric: true })
+            : a[sort.field] - b[sort.field];
+        return difference * sort.direction || a.row - b.row;
+    }), [rows, sort]);
 
-    const currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / rowsPerPage) - 1));
-    const visible = filtered.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage);
-
-    function updateFilter(field: keyof typeof filters, value: string) {
-        setFilters({ ...filters, [field]: value });
-        setPage(0);
-    }
-
-    function clearFilters() {
-        setFilters(emptyFilters);
-        setPage(0);
-    }
+    const currentPage = Math.min(page, Math.max(0, Math.ceil(sorted.length / rowsPerPage) - 1));
+    const visible = sorted.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage);
 
     function sortBy(field: SortField) {
         setSort({ field, direction: sort.field === field ? -sort.direction : 1 });
@@ -67,31 +47,9 @@ export default function PredictionTable({ rows }: { rows: Analysis['results'] })
             '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#127A63' },
             '& .MuiInputLabel-root.Mui-focused': { color: '#127A63' },
         }}>
-            <div className="flex flex-col gap-5 bg-[#F2F5F4] p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[#F2F5F4] p-5 sm:p-6">
                 <h3 className="text-2xl font-semibold">Individual predictions</h3>
-                <TextField
-                    fullWidth label="Search samples" placeholder="Sample name or row number"
-                    value={filters.query} onChange={(event) => updateFilter('query', event.target.value)}
-                />
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <TextField select label="Prediction" value={filters.prediction}
-                        onChange={(event) => updateFilter('prediction', event.target.value)}>
-                        <MenuItem value="all" sx={menuItemSx}>All predictions</MenuItem>
-                        <MenuItem value="benign" sx={menuItemSx}>Benign</MenuItem>
-                        <MenuItem value="malicious" sx={menuItemSx}>Malicious</MenuItem>
-                    </TextField>
-                    <TextField select label="Ground-truth match" value={filters.match}
-                        onChange={(event) => updateFilter('match', event.target.value)}>
-                        <MenuItem value="all" sx={menuItemSx}>All records</MenuItem>
-                        <MenuItem value="correct" sx={menuItemSx}>Correct</MenuItem>
-                        <MenuItem value="incorrect" sx={menuItemSx}>Incorrect</MenuItem>
-                        <MenuItem value="unknown" sx={menuItemSx}>No ground truth</MenuItem>
-                    </TextField>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 text-base">
-                    <p role="status" className="text-gray-500">{filtered.length.toLocaleString()} of {rows.length.toLocaleString()} records</p>
-                    <button type="button" onClick={clearFilters} className="cursor-pointer font-medium text-[#127A63] hover:text-[#0E5F4D] hover:underline">Clear filters</button>
-                </div>
+                <p role="status" className="text-base text-gray-500">{rows.length.toLocaleString()} of {total.toLocaleString()} records match the filters</p>
             </div>
 
             <TableContainer sx={{ maxHeight: 560 }} tabIndex={0} role="region" aria-label="Individual predictions table">
@@ -145,7 +103,7 @@ export default function PredictionTable({ rows }: { rows: Analysis['results'] })
                 </Table>
             </TableContainer>
             <TablePagination
-                component="div" count={filtered.length} page={currentPage} rowsPerPage={rowsPerPage}
+                component="div" count={sorted.length} page={currentPage} rowsPerPage={rowsPerPage}
                 rowsPerPageOptions={[10, 25, 50, 100]} showFirstButton showLastButton
                 slotProps={{ menuItem: { sx: menuItemSx } }}
                 onPageChange={(_, nextPage) => setPage(nextPage)}
