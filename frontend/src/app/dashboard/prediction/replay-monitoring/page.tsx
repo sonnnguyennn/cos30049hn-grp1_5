@@ -8,10 +8,9 @@ import type { LiveStatus, ReplayEvent } from './live-api';
 const sessionKey = 'iotguard.replay-session';
 const pageSize = 100;
 const pollIntervalMs = 1500;
-const panel = 'rounded-2xl border border-emerald-950/10 bg-white';
-const button = 'rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
-const primary = `${button} bg-emerald-800 text-white hover:bg-emerald-900`;
-const secondary = `${button} border border-slate-200 bg-white text-slate-800 hover:bg-slate-50`;
+const button = 'rounded-full px-5 py-2.5 text-sm font-semibold enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+const primary = `${button} bg-gray-900 text-white enabled:hover:bg-gray-800`;
+const secondary = `${button} bg-[#DDF1EA] text-[#0E5F4D] enabled:hover:bg-[#BFE5D7]`;
 const statusColors = {
   connecting: 'bg-amber-50 text-amber-800',
   connected: 'bg-emerald-50 text-emerald-800',
@@ -64,12 +63,12 @@ export default function Page() {
   }
 
   return (
-    <main className="min-w-0 text-slate-900">
-      <section className={`${panel} p-5 sm:p-6`}>
-        <h2 className="text-2xl font-semibold tracking-tight">Replay monitoring</h2>
+    <main className="min-w-0 text-gray-900">
+      <section className="rounded-4xl bg-white p-6 sm:p-10">
+        <h2 className="text-2xl text-black">Replay monitoring</h2>
         {!id && (
           <>
-            <p className="mt-1 text-slate-600">Start a session and pass its ID to the Pi replay sender.</p>
+            <p className="mt-1 text-gray-600">Start a session and pass its ID to the Pi replay sender.</p>
             <form onSubmit={start} className="mt-5 flex flex-wrap items-end gap-3">
               <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium sm:max-w-xs">
                 Source name
@@ -79,7 +78,7 @@ export default function Page() {
                   required
                   maxLength={100}
                   disabled={starting}
-                  className="rounded-xl border border-slate-200 px-3 py-2.5 font-normal"
+                  className="w-full min-w-0 rounded-2xl bg-[#F2F5F4] px-4 py-2.5 font-normal"
                 />
               </label>
               <button className={primary} disabled={starting || !source.trim()}>
@@ -188,16 +187,16 @@ function SessionOverview({ id }: { id: string }) {
               {connection}
             </span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
             <span>Session ID</span>
-            <code className="select-all rounded-md bg-slate-100 px-2 py-1 text-slate-900">{id}</code>
-            <button type="button" onClick={copyId} className="rounded px-2 py-1 font-semibold text-emerald-800 hover:bg-emerald-50">
+            <code className="select-all rounded-full bg-[#F2F5F4] px-3 py-1 text-gray-900">{id}</code>
+            <button type="button" onClick={copyId} className="cursor-pointer rounded-full bg-[#DDF1EA] px-3 py-1 font-semibold text-[#0E5F4D] hover:bg-[#BFE5D7]">
               Copy ID
             </button>
             <span role="status">{copyMessage}</span>
           </div>
           {status && (
-            <p className="mt-1 break-all text-xs text-slate-600" title={status.session.model_sha256}>
+            <p className="mt-1 break-all text-xs text-gray-600" title={status.session.model_sha256}>
               Model <span className="font-mono">{status.session.model_id}</span>
             </p>
           )}
@@ -213,22 +212,22 @@ function SessionOverview({ id }: { id: string }) {
       {pollError && <p className="mt-3 text-rose-800" role="alert">{pollError}</p>}
       {actionError && <p className="mt-3 text-rose-800" role="alert">{actionError}</p>}
 
-      <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {metrics.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-            <dt className="text-sm text-slate-600">{label}</dt>
+          <div key={label} className="rounded-3xl bg-[#F2F5F4] px-4 py-3">
+            <dt className="text-sm text-gray-600">{label}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums">{value ?? '—'}</dd>
           </div>
         ))}
       </dl>
       {!!status?.gaps_detected && <p className="mt-3 text-amber-800">Pi sequence gaps: {status.gaps_detected}</p>}
-      {!!status?.dropped_from_history && <p className="mt-3 text-slate-600">Events evicted: {status.dropped_from_history}</p>}
+      {!!status?.dropped_from_history && <p className="mt-3 text-gray-600">Events evicted: {status.dropped_from_history}</p>}
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-slate-200">
+      <div className="mt-6 overflow-hidden rounded-3xl bg-[#F2F5F4]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-left text-sm">
-            <caption className="border-b border-slate-200 px-4 py-3 text-left font-semibold">Replay events</caption>
-            <thead className="bg-slate-50 text-slate-600">
+            <caption className="px-4 py-3 text-left font-semibold">Replay events</caption>
+            <thead className="bg-[#DDF1EA] text-[#0E5F4D]">
               <tr>
                 <th scope="col" className="px-4 py-2.5">Event</th>
                 <th scope="col" className="px-4 py-2.5">Pi sequence</th>
@@ -237,7 +236,7 @@ function SessionOverview({ id }: { id: string }) {
                 <th scope="col" className="px-4 py-2.5">Predicted at (UTC)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-white">
               {events.map((event) => (
                 <tr key={event.server_seq} className="tabular-nums">
                   <td className="px-4 py-2.5">{event.server_seq}</td>
@@ -262,7 +261,7 @@ function SessionOverview({ id }: { id: string }) {
           </table>
         </div>
         {!events.length && (
-          <p className="border-t border-slate-200 px-4 py-6 text-center text-slate-600">
+          <p className="px-4 py-6 text-center text-gray-600">
             {stopped || missing ? 'No events received.' : 'Waiting for predictions from the Pi.'}
           </p>
         )}
