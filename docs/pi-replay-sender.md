@@ -4,7 +4,7 @@ For A3, the sender uses the three pre-extracted `VALIDATION` rows from the A2 in
 
 ## Verify the A2 input
 
-Download `IoTGuard_Primary_XGBoost_Handoff.zip` from the project Drive. With a terminal in the download directory, verify its SHA-256 before extracting into a separate directory.
+`IoTGuard_Primary_XGBoost_Handoff.zip` is included at the root of the release package. If you are working from a plain Git checkout instead, download it from the project Drive. With a terminal in the folder that contains the ZIP, verify its SHA-256 before extracting into a separate directory.
 
 ```bash
 printf '%s  %s\n' \
