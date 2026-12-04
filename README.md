@@ -19,4 +19,6 @@ Each successful upload saves an analysis summary and full JSON report. Recent Ac
 
 Open **Prediction → Replay monitoring** to start a session for Pi predictions. The [Pi replay runbook](docs/pi-replay-sender.md) covers the sender, repeat delivery and verification. The [live monitoring contract](docs/live-api-contract.md) defines the API and retry rules.
 
+The release package also contains `IoTGuard_Primary_XGBoost_Handoff.zip` (SHA-256 `6ff11f67d25c75822b51936cfa22a7746b6a28ed7f2cc4de7b39cfee89ed6d77`), which holds the three validated input rows the Pi sender replays. `SOURCE_COMMIT.txt` records the full Git commit the package was built from.
+
 The [A2 classifier handoff](ml/docs/handoffs/A2_CLASSIFIER_EVALUATION.md) records the accepted model and evaluation.
