@@ -11,7 +11,6 @@ const links = [
     {Name: 'Prediction', href: '/dashboard/prediction'},
     {Name: 'Recent Activities', href: '/dashboard/recent-activities'},
     {Name: 'Edge Benchmark', href: '/dashboard/edge-benchmark'},
-    {Name: 'Goon Corner', href: '/dashboard/goon'},
 ]
 
 export default function NavLinks() {

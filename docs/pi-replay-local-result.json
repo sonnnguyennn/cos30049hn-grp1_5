@@ -1,0 +1,64 @@
+{
+  "fixture": "backend/examples/predict_input.json (synthetic)",
+  "session_created_by": "Replay monitoring UI",
+  "session_stopped_by": "Replay monitoring UI",
+  "backend_url": "http://127.0.0.1:18087",
+  "session_id": "ses_6bae7dc5",
+  "model_sha256": "cb090afa6ad4c3618e20d7c5d635e89aa2d122667ea00835a0acc2f75a4455e6",
+  "event_batch": "event_batch.json",
+  "event_batch_sha256": "88085afe87516a843dd912b2d01276dc4eccbd0aa750179cd296c12df322d4df",
+  "first_ingest": {
+    "accepted": 3,
+    "duplicates": 0,
+    "dropped_from_history": 0,
+    "last_pi_seq": 2,
+    "gap_detected": false
+  },
+  "cursor_pages": [
+    {
+      "after_seq": 0,
+      "next_after_seq": 2,
+      "server_seq": [
+        1,
+        2
+      ]
+    },
+    {
+      "after_seq": 2,
+      "next_after_seq": 3,
+      "server_seq": [
+        3
+      ]
+    }
+  ],
+  "predictions": [
+    {
+      "label": "benign",
+      "probability_malicious": 3.159569814670249e-06
+    },
+    {
+      "label": "benign",
+      "probability_malicious": 0.168740913271904
+    },
+    {
+      "label": "malicious",
+      "probability_malicious": 0.996326744556427
+    }
+  ],
+  "resend": {
+    "accepted": 0,
+    "duplicates": 3,
+    "dropped_from_history": 0,
+    "last_pi_seq": 2,
+    "gap_detected": false
+  },
+  "total_received_after_resend": 3,
+  "after_stop": {
+    "status": 409,
+    "code": "session_stopped"
+  },
+  "goon_page_and_api_http_status": [
+    404,
+    404
+  ]
+}

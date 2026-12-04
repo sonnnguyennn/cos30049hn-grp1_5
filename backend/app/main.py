@@ -8,7 +8,7 @@ import xgboost as xgb
 from fastapi import FastAPI, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from .analysis_store import get_report, init_db, list_analyses, save_analysis
@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     await run_in_threadpool(init_db)
     yield
 
-app = FastAPI(title="Goon Cave", lifespan=lifespan)
+app = FastAPI(title="IoTGuard API", lifespan=lifespan)
 register_live(app)
 
 app.add_middleware(
@@ -42,21 +42,10 @@ app.add_middleware(
 CHUNK_BYTES = 64 * 1024
 MODEL_UNAVAILABLE_MESSAGE = "The prediction model is unavailable; contact the operator"
 
-class GoonRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=67)
-
-class GoonResponse(BaseModel):
-    message: str
-
 class FileInfo(BaseModel):
     filename: str
     size_bytes: int
     content_type: str | None
-
-@app.post("/goon")
-def goon(body: GoonRequest) -> GoonResponse:
-    return GoonResponse(message=f"Message from server: Currently gooning {body.name} at the moment :3")
-
 
 @app.get("/model/info", response_model=ModelInfo,
          responses={503: {"description": "Frozen model unavailable"}})

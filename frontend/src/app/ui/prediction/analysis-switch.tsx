@@ -1,39 +1,32 @@
-"use client";
+'use client';
 
 import clsx from 'clsx';
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
-type DatasetSwitchProps = {
-    currentDataset: number;
-    setDataset: (dataset: number) => void;
-};
+const tabs = [
+  { label: 'Manual analysis', href: '/dashboard/prediction/manual-analysis' },
+  { label: 'Replay monitoring', href: '/dashboard/prediction/replay-monitoring' },
+];
 
 export default function AnalysisSwitch() {
-    const pathname = usePathname()
-    return (
-        <div className='flex w-100 h-15 bg-[#FFFFFF] rounded-4xl p-2'>
-            <Link href = "/dashboard/prediction/manual-analysis"
-                className={
-                clsx("rounded-4xl h-full w-50 flex cursor-pointer justify-center items-center hover:bg-[#BFE5D7]",
-                    {"rounded-4xl h-full w-50 bg-[#ddf1ea]" : pathname === "/dashboard/prediction/manual-analysis"}
-                )}>
-                <p className={clsx(
-                    "text-[#3d3d3d] text-xl",
-                    {"text-[#127A63]" : pathname === "/dashboard/prediction/manual-analysis"}
-                )}>Manual analysis</p>
-            </Link>
+  const pathname = usePathname();
 
-            <Link href = "/dashboard/prediction/replay-monitoring"
-                className={
-                clsx("rounded-4xl h-full w-50 flex cursor-pointer justify-center items-center hover:bg-[#BFE5D7]",
-                    {"rounded-4xl h-full w-50 bg-[#ddf1ea]" : pathname === "/dashboard/prediction/replay-monitoring"}
-                )}>
-                <p className={clsx(
-                    "text-[#3d3d3d] text-xl",
-                    {"text-[#127A63]" : pathname === "/dashboard/prediction/replay-monitoring"}
-                )}>Replay monitoring</p>
-            </Link>
-        </div>
-    );
+  return (
+    <nav aria-label="Prediction views" className="flex w-full max-w-[25rem] rounded-4xl bg-white p-2">
+      {tabs.map(({ label, href }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={pathname === href ? 'page' : undefined}
+          className={clsx(
+            'flex flex-1 items-center justify-center rounded-4xl px-2 py-2.5 text-center text-lg hover:bg-[#BFE5D7]',
+            pathname === href ? 'bg-[#ddf1ea] text-[#127A63]' : 'text-[#3d3d3d]',
+          )}
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
 }

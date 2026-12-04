@@ -17,6 +17,6 @@ Manual Analysis uploads a CSV or JSON file to `POST /predict`. It requires 115 p
 
 Each successful upload saves an analysis summary and full JSON report. Recent Activities lists saved runs and lets you export their reports. The dashboard shows the two latest analyses.
 
-The backend also provides live sessions for predictions made on the Pi. Follow the [API and installation guide](docs/api-and-install-guide.md) to create a session, send example events and poll the results. The [live monitoring contract](docs/live-api-contract.md) defines the data and retry rules. The Pi client and Replay UI still need an end-to-end integration check.
+Open **Prediction → Replay monitoring** to start a session for Pi predictions. The [Pi replay runbook](docs/pi-replay-sender.md) covers the sender, repeat delivery and verification. The [live monitoring contract](docs/live-api-contract.md) defines the API and retry rules.
 
 The [A2 classifier handoff](ml/docs/handoffs/A2_CLASSIFIER_EVALUATION.md) records the accepted model and evaluation.

@@ -1,6 +1,6 @@
 # Live monitoring API contract
 
-The live routes, [schemas](../backend/app/live_schemas.py), examples and tests are on `main` through [PR #30](https://github.com/sonnnguyennn/cos30049hn-grp1_5/pull/30). Use the [API and installation guide](api-and-install-guide.md) for runnable requests. The backend API has been checked independently; a Pi client and Replay UI still need an end-to-end integration check.
+The live routes, [schemas](../backend/app/live_schemas.py), examples and tests are on `main` through [PR #30](https://github.com/sonnnguyennn/cos30049hn-grp1_5/pull/30). The [Pi replay runbook](pi-replay-sender.md) covers starting a session in the dashboard or Swagger and sending predictions to it.
 
 ## Prediction on the Pi
 
@@ -14,7 +14,7 @@ result = predict(rows)
 
 ## Session flow
 
-The intended client flow is as follows. The frontend starts a session. The Pi sends [event batches](../backend/examples/live_event_batch.json) and heartbeats. The frontend polls events and status, then stops the session. The backend stores the predictions sent by the Pi. [Manual Analysis](csv-upload-api-guide.md) works independently.
+The frontend starts a session. The Pi sender posts an [event batch](../backend/examples/live_event_batch.json). A continuously connected client can also use heartbeats. The frontend polls events and status, then stops the session. The backend stores the predictions sent by the Pi. [Manual Analysis](csv-upload-api-guide.md) works independently.
 
 | Method and path | Request | Success | Contract errors |
 | --- | --- | --- | --- |

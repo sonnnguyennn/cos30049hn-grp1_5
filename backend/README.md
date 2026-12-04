@@ -30,7 +30,6 @@ Open [Swagger](http://127.0.0.1:8000/docs). The [frontend](../frontend/README.md
 | `POST /files/inspect` | Check that an upload is nonempty and within the size limit, then return its metadata. |
 | `GET /analyses` | List saved summaries newest first as `{items, total}`. Supports `limit` (1–100) and `offset` (0 or greater). |
 | `GET /analyses/{id}/report` | Download the full JSON report for a saved run. |
-| `POST /goon` | Serve the existing dashboard demo. |
 
 The [API and installation guide](../docs/api-and-install-guide.md) includes commands for the full session flow. Live sessions and their event history are held in memory, so run one backend worker. A server restart or development reload clears them. The localhost address above accepts calls from the same laptop; a Pi needs a reachable backend address before network integration can be tested.
 

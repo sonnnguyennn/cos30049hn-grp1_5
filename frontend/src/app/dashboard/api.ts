@@ -6,12 +6,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export type FileInfo = {
-  filename: string;
-  size_bytes: number;
-  content_type: string | null;
-};
-
 export type AnalysisRun = {
   id: number;
   created_at: string;
@@ -36,7 +30,13 @@ export async function getAnalysisReport(id: number): Promise<Analysis> {
   return data as Analysis;
 }
 
-async function requestJson(
+export class ApiRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+  }
+}
+
+export async function requestJson(
   path: string,
   options?: RequestInit,
 ): Promise<unknown> {
@@ -46,50 +46,13 @@ async function requestJson(
   try {
     data = await response.json();
   } catch {
-    throw new Error(`Expected JSON from the API (HTTP ${response.status})`);
+    throw new ApiRequestError(`Expected JSON from the API (HTTP ${response.status})`, response.status);
   }
 
   if (!response.ok) {
-    throw new Error(isRecord(data) && typeof data.detail === 'string'
-      ? data.detail : `Request failed (HTTP ${response.status})`);
+    const message = isRecord(data) ? data.message ?? data.detail : undefined;
+    throw new ApiRequestError(typeof message === 'string'
+      ? message : `Request failed (HTTP ${response.status})`, response.status);
   }
   return data;
-}
-
-export async function goonRequest(name:string): Promise<string> {
-    const data = await requestJson("/goon", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({name})
-    });
-    if (!isRecord(data) || typeof data.message !== "string") {
-    throw new Error("Unexpected gooning response");
-  }
-    return data.message;
-}
-
-export async function inspectFile(file: File): Promise<FileInfo> {
-  const formData = new FormData();
-  formData.append("file", file);
-  const data = await requestJson("/files/inspect", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (
-    !isRecord(data) ||
-    typeof data.filename !== "string" ||
-    typeof data.size_bytes !== "number" ||
-    !Number.isInteger(data.size_bytes) ||
-    data.size_bytes < 0 ||
-    !(typeof data.content_type === "string" || data.content_type === null)
-  ) {
-    throw new Error("Unexpected file information response");
-  }
-
-  return {
-    filename: data.filename,
-    size_bytes: data.size_bytes,
-    content_type: typeof data.content_type === "string" ? data.content_type : null,
-  };
 }

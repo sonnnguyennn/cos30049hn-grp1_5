@@ -250,8 +250,8 @@ Session creation, event ingestion and heartbeat requests also return a plain 503
 `{"detail": "..."}` if the model cannot be loaded.
 
 The [verified Pi predictor handoff](https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob/c03e7b733c4de63322709b3a8ffb5390cc067a5e/docs/a3-pi-predictor-handoff.md)
-covers standalone predictions from pre-extracted feature rows. Minh Sơn's Pi sender
-and a full Pi-to-backend-to-UI run still need to be completed and verified.
+covers standalone predictions from pre-extracted feature rows. The [Pi replay runbook](pi-replay-sender.md)
+shows how to send those predictions into a session created in Replay monitoring or Swagger.
 
 ## 5. All endpoints
 
