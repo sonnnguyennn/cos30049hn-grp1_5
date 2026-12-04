@@ -34,7 +34,7 @@ set -o pipefail
 
 ## 3. Check results and stop
 
-The browser starts with **Waiting for predictions from the Pi**. After the send, **Received** should be 3 and the rows should be **benign → malicious → benign**, matching `a2-handoff/example_expected.json`. The connection badge reports how recently the backend heard from the Pi. The received results stay visible as that contact ages. Click **Stop replay** below the results when finished.
+The browser starts with **Waiting for predictions from the Pi**. After the send, **Received** should be 3 and the rows should be **benign → malicious → benign**, matching `a2-handoff/example_expected.json`. **Last Pi contact** shows when the backend last heard from the Pi. Click **Stop replay** in the session card when finished. **Replay stopped** appears in the card and the received results stay visible.
 
 ## Extra checks
 

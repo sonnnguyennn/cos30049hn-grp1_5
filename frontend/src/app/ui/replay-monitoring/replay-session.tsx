@@ -13,10 +13,6 @@ const connectionDisplay = {
   connected: ['Pi seen recently', 'bg-emerald-50 text-emerald-800'],
   stale: ['No recent Pi activity', 'bg-amber-50 text-amber-800'],
   offline: ['Pi offline', 'bg-rose-50 text-rose-800'],
-  stopped: ['Stopped', 'bg-slate-100 text-slate-600'],
-  retrying: ['Checking backend again', 'bg-amber-50 text-amber-800'],
-  missing: ['Session unavailable', 'bg-rose-50 text-rose-800'],
-  loading: ['Checking session', 'bg-slate-100 text-slate-600'],
 };
 
 type Snapshot = { status: LiveStatus; events: ReplayEvent[] };
@@ -92,14 +88,30 @@ export default function ReplaySession({ id, onNewSession }: { id: string; onNewS
 
   const status = snapshot?.status ?? null;
   const events = snapshot?.events ?? [];
-  const ended = status?.session.state === 'stopped' || pollError?.kind === 'missing';
-  const connection = pollError?.kind ?? (ended ? 'stopped' : status?.connection ?? 'loading');
-  const [connectionLabel, connectionClass] = connectionDisplay[connection];
+  const stopped = status?.session.state === 'stopped';
+  const missing = pollError?.kind === 'missing';
+  const ended = stopped || missing;
+  const sessionLabel = missing ? 'Session unavailable'
+    : stopped ? 'Replay stopped'
+    : status ? 'Replay active' : 'Checking replay';
+  const connection = status && !ended && !pollError ? connectionDisplay[status.connection] : null;
 
   return (
     <>
-      <div className="mt-4 rounded-3xl border border-gray-200 p-4">
-        {status && <h3 className="break-all font-semibold">{status.session.source_name}</h3>}
+      <section aria-label="Replay session" className="mt-4 rounded-3xl border border-gray-200 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            {status && <h3 className="break-all font-semibold">{status.session.source_name}</h3>}
+            <p role="status" className="mt-1 text-sm font-medium text-gray-600">{sessionLabel}</p>
+          </div>
+          {ended ? (
+            <button type="button" className={primaryReplayButton} onClick={onNewSession}>New replay</button>
+          ) : (
+            <button type="button" className={secondaryReplayButton} onClick={stop} disabled={stopping || !status}>
+              {stopping ? 'Stopping…' : 'Stop replay'}
+            </button>
+          )}
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
           <span>Session ID</span>
           <code className="select-all rounded-full bg-[#F2F5F4] px-3 py-1 text-gray-900">{id}</code>
@@ -115,31 +127,23 @@ export default function ReplaySession({ id, onNewSession }: { id: string; onNewS
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">
-          <span>Pi connection</span>
-          <span role="status" className={`rounded-full px-2.5 py-1 text-xs font-semibold ${connectionClass}`}>
-            {connectionLabel}
-          </span>
-          {status?.last_seen_at && (
-            <time dateTime={status.last_seen_at}>Last contact {contactTime.format(new Date(status.last_seen_at))} UTC</time>
+          <span>Last Pi contact</span>
+          {status?.last_seen_at ? (
+            <time dateTime={status.last_seen_at}>{contactTime.format(new Date(status.last_seen_at))} UTC</time>
+          ) : <span>—</span>}
+          {connection && (
+            <span role="status" className={`rounded-full px-2.5 py-1 text-xs font-semibold ${connection[1]}`}>
+              {connection[0]}
+            </span>
           )}
         </div>
-      </div>
+        {actionError && <p className="mt-3 text-rose-800" role="alert">{actionError}</p>}
+      </section>
       {pollError && <p className="mt-3 text-rose-800" role="alert">{pollError.message}</p>}
 
       <h3 className="mt-6 font-semibold">Replay results</h3>
       <ReplayMetrics status={status} />
       <ReplayEventTable events={events} sessionEnded={ended} />
-
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-        {actionError && <p className="text-rose-800" role="alert">{actionError}</p>}
-        {ended ? (
-          <button type="button" className={primaryReplayButton} onClick={onNewSession}>New session</button>
-        ) : (
-          <button type="button" className={secondaryReplayButton} onClick={stop} disabled={stopping || !status}>
-            {stopping ? 'Stopping…' : 'Stop replay'}
-          </button>
-        )}
-      </div>
     </>
   );
 }
