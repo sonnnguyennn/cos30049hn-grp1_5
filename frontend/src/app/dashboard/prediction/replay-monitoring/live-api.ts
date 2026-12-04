@@ -13,6 +13,7 @@ export type LiveSession = {
 export type LiveStatus = {
   session: LiveSession;
   connection: 'connecting' | 'connected' | 'stale' | 'offline';
+  last_seen_at: string | null;
   total_received: number;
   benign: number;
   malicious: number;

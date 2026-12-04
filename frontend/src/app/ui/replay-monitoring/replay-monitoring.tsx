@@ -8,25 +8,36 @@ import { replayErrorMessage } from './replay-ui';
 
 const sessionKey = 'iotguard.replay-session';
 
-function subscribe(listener: () => void) {
-  window.addEventListener(sessionKey, listener);
-  return () => window.removeEventListener(sessionKey, listener);
-}
+const subscribe = () => () => {};
+const serverSessionId = () => null;
 
 function readSessionId() {
-  return window.sessionStorage.getItem(sessionKey) ?? '';
-}
-
-function selectSession(id: string) {
-  window.sessionStorage.setItem(sessionKey, id);
-  window.dispatchEvent(new Event(sessionKey));
+  try {
+    return window.sessionStorage.getItem(sessionKey) ?? '';
+  } catch {
+    return '';
+  }
 }
 
 export default function ReplayMonitoring() {
-  const id = useSyncExternalStore(subscribe, readSessionId, () => '');
+  // The browser restores the per-tab ID after hydration. This component owns
+  // subsequent selections, so the storage snapshot needs no event listener.
+  const savedId = useSyncExternalStore(subscribe, readSessionId, serverSessionId);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const id = selectedId ?? savedId;
   const [source, setSource] = useState('pi-validation');
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+
+  function selectSession(nextId: string) {
+    setSelectedId(nextId);
+    try {
+      if (nextId) window.sessionStorage.setItem(sessionKey, nextId);
+      else window.sessionStorage.removeItem(sessionKey);
+    } catch {
+      // The active view still works when session storage is unavailable.
+    }
+  }
 
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,6 +52,8 @@ export default function ReplayMonitoring() {
       setStarting(false);
     }
   }
+
+  if (id === null) return null;
 
   return id ? (
     <ReplaySession key={id} id={id} onNewSession={() => selectSession('')} />

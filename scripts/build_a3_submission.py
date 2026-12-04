@@ -6,14 +6,19 @@ import argparse
 import hashlib
 import io
 import json
+import posixpath
+import re
 import subprocess
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_SOURCE = "ml/experiments/xgb_frac1_seed42_lr01/model.json"
 FREEZE_SOURCE = "ml/artifacts/manifests/primary_model_freeze_20261105.json"
 RELEASE_RECEIPT = "ml/artifacts/manifests/primary_inference_handoff_release_20261105.json"
+GITHUB_SOURCE = "https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob"
+MARKDOWN_LINK = re.compile(r"(\]\()([^()\s]+)(\))")
 SOURCE_PATHS = (
     "README.md",
     "backend",
@@ -35,6 +40,31 @@ def git(*args: str) -> bytes:
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def portable_links(commit: str, entries: dict[str, bytes]) -> None:
+    source_files = set(git("ls-tree", "-r", "--name-only", "-z", commit).decode().split("\0"))
+
+    def rewrite(match: re.Match[str]) -> str:
+        link = urlsplit(match[2])
+        if not link.path or link.scheme or link.netloc:
+            return match[0]
+        parent = posixpath.dirname(name)
+        target = posixpath.normpath(posixpath.join(parent, link.path))
+        if target in entries:
+            return match[0]
+        if target == FREEZE_SOURCE:
+            destination = posixpath.relpath("backend/model/freeze.json", parent or ".")
+        elif target in source_files:
+            destination = f"{GITHUB_SOURCE}/{commit}/{quote(target)}"
+        else:
+            raise ValueError(f"Broken documentation link in {name}: {match[2]}")
+        suffix = (f"?{link.query}" if link.query else "") + (f"#{link.fragment}" if link.fragment else "")
+        return f"{match[1]}{destination}{suffix}{match[3]}"
+
+    for name, data in entries.items():
+        if name.endswith(".md"):
+            entries[name] = MARKDOWN_LINK.sub(rewrite, data.decode("utf-8")).encode("utf-8")
 
 
 def release_entries(ref: str, handoff: Path) -> tuple[str, dict[str, bytes]]:
@@ -62,6 +92,7 @@ def release_entries(ref: str, handoff: Path) -> tuple[str, dict[str, bytes]]:
         "IoTGuard_Primary_XGBoost_Handoff.zip": handoff_bytes,
         "SOURCE_COMMIT.txt": (commit + "\n").encode("ascii"),
     })
+    portable_links(commit, entries)
     return commit, entries
 
 
