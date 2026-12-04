@@ -1,0 +1,25 @@
+import type { LiveStatus } from '@/app/dashboard/prediction/replay-monitoring/live-api';
+
+export default function ReplayMetrics({ status }: { status: LiveStatus | null }) {
+  const metrics = [
+    ['Received', status?.total_received],
+    ['Benign', status?.benign],
+    ['Malicious', status?.malicious],
+    ['Duplicates', status?.duplicates_ignored],
+  ] as const;
+
+  return (
+    <>
+      <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {metrics.map(([label, value]) => (
+          <div key={label} className="rounded-3xl bg-[#F2F5F4] px-4 py-3">
+            <dt className="text-sm text-gray-600">{label}</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">{value ?? '—'}</dd>
+          </div>
+        ))}
+      </dl>
+      {!!status?.gaps_detected && <p className="mt-3 text-amber-800">Pi sequence gaps: {status.gaps_detected}</p>}
+      {!!status?.dropped_from_history && <p className="mt-3 text-gray-600">Events evicted: {status.dropped_from_history}</p>}
+    </>
+  );
+}
