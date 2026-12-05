@@ -13,8 +13,7 @@ export default function ReplayStartForm({
 }: ReplayStartFormProps) {
   return (
     <section aria-label="Start a replay" className="mt-4">
-      <p className="text-gray-700">The Pi classifies 30 saved records. Results appear about once a second.</p>
-      <form onSubmit={onSubmit} className="mt-3">
+      <form onSubmit={onSubmit}>
         <button className={primaryReplayButton} disabled={starting || !paired}>
           {starting ? 'Starting…' : 'Start replay'}
         </button>
