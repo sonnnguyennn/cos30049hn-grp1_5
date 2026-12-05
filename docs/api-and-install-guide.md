@@ -183,11 +183,11 @@ covers the paired Replay flow and duplicate checks.
 | `GET /pi/status` | Check the paired device and its model hash |
 | `POST /pi/replay?paced=true` | Start a session immediately and release 30 saved VALIDATION predictions at one per second |
 | `POST /pi/replay` | Run the synchronous three-record smoke test |
-| `POST /pi/replay/{id}` | Retry the smoke batch or count already released rows as duplicates in a paced session |
+| `POST /pi/replay/{id}` | Request the smoke batch again. Paced sessions return `409 replay_managed`. Stopped sessions return `409 session_stopped`. |
 | `POST /pi/benchmark` | Measure inference on the paired Pi |
 | `POST /files/inspect` | Check an upload and return its metadata |
 | `GET /analyses` | List saved analysis summaries with `limit` and `offset` |
 | `GET /analyses/{id}/report` | Download a saved JSON report |
 
-The full schemas are in `/docs` on the printed API address. Design details for the live API are in
+The full schemas are in [Swagger](http://127.0.0.1:8000/docs). Design details for the live API are in
 the [live API contract](live-api-contract.md).

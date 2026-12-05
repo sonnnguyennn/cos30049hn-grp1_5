@@ -37,7 +37,7 @@ Keep the backend window open while using the dashboard. Press **Ctrl+C** there t
 | `POST /pi/connect` | Pair with a Pi and verify its model hash. |
 | `GET /pi/status` | Check the paired Pi. |
 | `POST /pi/replay?paced=true` | Start the 30-record Replay. |
-| `POST /pi/replay/{id}` | Replay resend check. |
+| `POST /pi/replay/{id}` | Request the three-record smoke batch again. |
 | `POST /pi/benchmark` | Measure inference on the paired Pi. |
 | `GET /analyses` | List saved Manual Analysis runs. |
 | `GET /analyses/{id}/report` | Download a saved report. |

@@ -20,7 +20,7 @@ curl.exe -sS -F "file=@backend/examples/predict_input.csv" http://127.0.0.1:8000
 curl.exe -sS -F "file=@backend/examples/predict_input.json" http://127.0.0.1:8000/predict
 ```
 
-In Swagger at `/docs` on the printed API address, expand `POST /predict`, choose **Try it out**, select one of the example files and execute. The same files work in the browser through Manual Analysis.
+In [Swagger](http://127.0.0.1:8000/docs), expand `POST /predict`, choose **Try it out**, select one of the example files and execute. The same files work in the browser through Manual Analysis.
 
 The [CSV](../backend/examples/predict_input.csv) and [JSON](../backend/examples/predict_input.json) are the two upload files. They contain the same three synthetic rows and return 3 records, 115 features, 2 benign and 1 malicious with identical probabilities. Replay uses separate approved VALIDATION sets of three and 30 records.
 

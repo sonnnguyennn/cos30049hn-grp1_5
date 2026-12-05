@@ -49,10 +49,6 @@ export async function startReplay(sourceName: string): Promise<LiveSession> {
   return data as LiveSession;
 }
 
-export async function resendReplay(id: string): Promise<void> {
-  await requestJson(`/pi/replay/${encodeURIComponent(id)}`, { method: 'POST' });
-}
-
 export async function stopReplay(id: string): Promise<void> {
   await requestJson(`${sessionPath(id)}/stop`, { method: 'POST' });
 }

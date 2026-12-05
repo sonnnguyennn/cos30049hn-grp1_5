@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiRequestError } from '@/app/dashboard/api';
-import { getReplayEvents, getReplayStatus, resendReplay, stopReplay } from '@/app/dashboard/prediction/replay-monitoring/live-api';
+import { getReplayEvents, getReplayStatus, stopReplay } from '@/app/dashboard/prediction/replay-monitoring/live-api';
 import type { LiveStatus, ReplayEvent } from '@/app/dashboard/prediction/replay-monitoring/live-api';
 import ReplayEventTable from './replay-event-table';
 import ReplayMetrics from './replay-metrics';
@@ -28,12 +28,11 @@ const contactTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium',
 });
 
-export default function ReplaySession({ id, paired, onNewSession }: { id: string; paired: boolean; onNewSession: () => void }) {
+export default function ReplaySession({ id, onNewSession }: { id: string; onNewSession: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [pollError, setPollError] = useState<PollError | null>(null);
   const [actionError, setActionError] = useState('');
   const [stopping, setStopping] = useState(false);
-  const [resending, setResending] = useState(false);
   const [copyMessage, setCopyMessage] = useState('');
   const [refresh, setRefresh] = useState(0);
   const cursor = useRef(0);
@@ -100,19 +99,6 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
     }
   }
 
-  async function resend() {
-    setResending(true);
-    setActionError('');
-    try {
-      await resendReplay(id);
-      setRefresh((count) => count + 1);
-    } catch (error) {
-      setActionError(`Could not resend the batch. ${replayErrorMessage(error)}`);
-    } finally {
-      setResending(false);
-    }
-  }
-
   const status = snapshot?.status ?? null;
   const events = snapshot?.events ?? [];
   const stopped = status?.session.state === 'stopped';
@@ -150,11 +136,6 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
           </button>
           <span role="status">{copyMessage}</span>
         </div>
-        {!stopped && !missing && !failed && paired && !!status?.total_received && (
-          <button type="button" className={`mt-2 ${secondaryReplayButton}`} disabled={resending || stopping} onClick={resend}>
-            {resending ? 'Resending…' : 'Resend batch'}
-          </button>
-        )}
         {status && (
           <p className="mt-2 break-all text-xs text-gray-600" title={status.session.model_sha256}>
             Model <span className="font-mono">{status.session.model_id}</span>

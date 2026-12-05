@@ -16,7 +16,7 @@ from pydantic import Field, ValidationError
 from .analyze_csv import load_model
 from .live import (
     LiveError, create_session, fail_replay, get_status, ingest_events, note_replay_contact,
-    open_session, resend_paced_replay, stop_session,
+    open_session, stop_session,
 )
 from .live_schemas import EventBatch, PACED_REPLAY_SIZE, SessionCreate, Strict
 
@@ -133,9 +133,13 @@ def status():
     return _check_device(pair) if pair else None
 
 
-def _receive_replay(pair: Pair, session_id: str):
-    if get_status(session_id).session.state == "stopped":
+def _receive_replay(session_id: str, *, pair: Pair | None = None):
+    current = get_status(session_id)
+    if current.session.state == "stopped":
         raise LiveError(409, "session_stopped", "The session has been stopped")
+    if current.replay is not None:
+        raise LiveError(409, "replay_managed", "The backend releases events for this replay.")
+    pair = pair or _require_pair()
     try:
         payload = EventBatch.model_validate(_request(pair, "POST", f"/v1/replay/{session_id}"))
     except ValidationError as error:
@@ -173,7 +177,7 @@ def start_replay(body: SessionCreate, background_tasks: BackgroundTasks, paced: 
     _check_device(pair)
     session = create_session(body)
     try:
-        _receive_replay(pair, session.session_id)
+        _receive_replay(session.session_id, pair=pair)
     except LiveError:
         stop_session(session.session_id)
         raise
@@ -182,9 +186,7 @@ def start_replay(body: SessionCreate, background_tasks: BackgroundTasks, paced: 
 
 @router.post("/replay/{session_id}")
 def resend_replay(session_id: str):
-    pair = _require_pair()
-    result = resend_paced_replay(session_id)
-    return result if result is not None else _receive_replay(pair, session_id)
+    return _receive_replay(session_id)
 
 
 @router.post("/benchmark", response_model=PiBenchmark)

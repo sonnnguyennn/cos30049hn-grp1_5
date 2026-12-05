@@ -61,7 +61,7 @@ export default function ReplayMonitoring() {
     <>
       <PiConnection onDeviceChange={setDevice} />
       {id ? (
-        <ReplaySession key={id} id={id} paired={!!device} onNewSession={() => selectSession('')} />
+        <ReplaySession key={id} id={id} onNewSession={() => selectSession('')} />
       ) : (
         <ReplayStartForm starting={starting} error={error} paired={!!device} onSubmit={start} />
       )}

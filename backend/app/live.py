@@ -370,20 +370,6 @@ def fail_replay(session_id: str, message: str) -> None:
             state.replay_error = message
 
 
-def resend_paced_replay(session_id: str) -> EventBatchResult | None:
-    with _LOCK:
-        state = _get(session_id)
-        if state.session.state == "stopped":
-            raise LiveError(409, "session_stopped", "The session has been stopped")
-        if not state.paced_replay:
-            return None
-        # Only repeat IDs that the background replay has already stored.
-        duplicates = len(state.seen_ids)
-        state.duplicates_ignored += duplicates
-        return EventBatchResult(accepted=0, duplicates=duplicates, dropped_from_history=0,
-                                last_pi_seq=state.last_pi_seq, gap_detected=False)
-
-
 @router.post("/sessions/{session_id}/heartbeat", status_code=204,
              responses={k: _ERRORS[k] for k in (404, 409, 422, 503)})
 def post_heartbeat(session_id: str, body: Heartbeat):
