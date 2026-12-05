@@ -55,30 +55,27 @@ type Props = {
 
 export default function DataQuality({currentDataset} : Props) {
     return (
-        <div className='flex min-w-0 flex-col bg-[#FFFFFF] w-full h-auto rounded-4xl p-5 sm:p-8 gap-5'>
-            <p className='text-2xl text-black'>Data Quality</p>
-            <div className='grid min-w-0 grid-cols-1 gap-5 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-4'>
+        <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-white p-4 sm:p-5">
+            <h2 className="text-lg font-semibold text-gray-900">Data quality</h2>
+            <div className="grid min-w-0 grid-cols-1 gap-4 @min-[35rem]:grid-cols-2 @min-[58rem]:grid-cols-4">
                 {
                     data[currentDataset-1].map(({label, description, status}) => {
                         return (
-                            <div key={label} className='flex min-w-0 flex-col gap-5'>
-                                <div className='flex items-center gap-3'>
-                                    <div className={clsx('flex shrink-0 flex-col w-5 h-5 rounded-full',
-                                        {'flex flex-col w-5 h-5 bg-amber-300 rounded-full': status === "pending"},
-                                        {'flex flex-col w-5 h-5 bg-amber-300 rounded-full': status === "caution"},
-                                        {'flex flex-col w-5 h-5 bg-green-500 rounded-full': status === "verified"}
-                                    )}
-                                    ></div>
-                                    <p className='text-black'>{label}</p>
+                            <div key={label} className="flex min-w-0 flex-col gap-1">
+                                <div className="flex items-center gap-2">
+                                    <span aria-hidden="true" className={clsx("size-2 shrink-0 rounded-full",
+                                        status === "verified" ? "bg-emerald-600" : "bg-amber-500"
+                                    )} />
+                                    <h3 className="font-semibold text-gray-800">{label}</h3>
                                 </div>
                                 
-                                <p className='text-gray-400'>{description}</p>
+                                <p className="text-sm text-gray-600">{description}</p>
                             </div>
                         );
                     })
                 }
             </div>
-        </div>
+        </section>
     );
 }
 

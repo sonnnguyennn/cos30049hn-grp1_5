@@ -31,11 +31,11 @@ function savePng(card: HTMLElement | null, fileName: string) {
 function ChartCard({ title, note, fileName, children }: { title: string; note: string; fileName: string; children: ReactNode }) {
     const card = useRef<HTMLDivElement>(null);
     return (
-        <div ref={card} className="flex min-w-0 flex-col gap-3 rounded-3xl bg-[#F2F5F4] p-5">
-            <div className="flex justify-between gap-3">
+        <div ref={card} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-[#F2F5F4] p-4">
+            <div className="flex flex-wrap justify-between gap-2">
                 <div>
-                    <p className="text-xl font-semibold text-[#3D3D3D]">{title}</p>
-                    <p className="text-base text-gray-500">{note}</p>
+                    <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+                    <p className="mt-1 text-gray-700">{note}</p>
                 </div>
                 <button type="button" onClick={() => savePng(card.current, fileName)}
                     className="shrink-0 cursor-pointer self-start font-medium text-[#127A63] hover:underline">Save PNG</button>
@@ -69,9 +69,9 @@ export default function PredictionCharts({ rows, total, threshold, fileBase }: P
     }
 
     return (
-        <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
+        <div className="grid min-w-0 gap-3">
             <ChartCard title="Predicted labels" note={scope} fileName={`${fileBase}-labels.png`}>
-                <PieChart style={{ width: '100%', height: 240, minWidth: 0 }} responsive>
+                <PieChart style={{ width: '100%', height: 196, minWidth: 0 }} responsive>
                     <Pie data={labels} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="85%" isAnimationActive={false} />
                     <Tooltip />
                 </PieChart>
@@ -79,10 +79,10 @@ export default function PredictionCharts({ rows, total, threshold, fileBase }: P
             </ChartCard>
 
             <ChartCard title="Malicious probability distribution" note={`${scope} · ${threshold} or more is malicious`} fileName={`${fileBase}-distribution.png`}>
-                <ResponsiveContainer width="100%" height={260} minWidth={0}>
+                <ResponsiveContainer width="100%" height={220} minWidth={0}>
                     <BarChart data={bins}>
-                        <XAxis dataKey="range" fontSize={11} interval={0} angle={-35} textAnchor="end" height={50} />
-                        <YAxis allowDecimals={false} fontSize={11} width={36} />
+                        <XAxis dataKey="range" fontSize={14} minTickGap={8} />
+                        <YAxis allowDecimals={false} fontSize={14} width={36} />
                         <Tooltip />
                         <Bar dataKey="benign" name="Benign" stackId="label" fill={colors.benign} isAnimationActive={false} />
                         <Bar dataKey="malicious" name="Malicious" stackId="label" fill={colors.malicious} isAnimationActive={false} />
@@ -91,12 +91,12 @@ export default function PredictionCharts({ rows, total, threshold, fileBase }: P
             </ChartCard>
 
             <ChartCard title="Malicious probability by row" note={`${scope} · x axis is the row number (no timestamps in uploads)`} fileName={`${fileBase}-by-row.png`}>
-                <ResponsiveContainer width="100%" height={260} minWidth={0}>
+                <ResponsiveContainer width="100%" height={220} minWidth={0}>
                     <LineChart data={points}>
-                        <XAxis dataKey="row" fontSize={11} />
-                        <YAxis domain={[0, 1]} fontSize={11} width={36} />
+                        <XAxis dataKey="row" fontSize={14} />
+                        <YAxis domain={[0, 1]} fontSize={14} width={36} />
                         <Tooltip />
-                        <ReferenceLine y={threshold} stroke="#6B7280" strokeDasharray="4 4" label={{ value: `Threshold ${threshold}`, position: 'insideTopRight', fontSize: 11 }} />
+                        <ReferenceLine y={threshold} stroke="#6B7280" strokeDasharray="4 4" label={{ value: `Threshold ${threshold}`, position: 'insideTopRight', fontSize: 14 }} />
                         <Line dataKey="probability" name="Malicious probability" stroke={colors.malicious} strokeWidth={2} dot={points.length <= 200} isAnimationActive={false} />
                     </LineChart>
                 </ResponsiveContainer>

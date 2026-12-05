@@ -114,11 +114,11 @@ export default function ReplaySession({ id, onNewSession }: { id: string; onNewS
 
   return (
     <>
-      <section aria-label="Replay session" className="mt-4 rounded-3xl border border-gray-200 p-4">
+      <section aria-label="Replay session" className="mt-4 rounded-2xl border border-gray-200 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            {status && <h3 className="break-all font-semibold">{status.replay ? 'Saved VALIDATION records' : status.session.source_name}</h3>}
-            <p role="status" className="mt-1 text-sm font-medium text-gray-600">{sessionLabel}</p>
+            {status && <h3 className="break-words text-lg font-semibold">{status.replay ? 'Saved VALIDATION records' : status.session.source_name}</h3>}
+            <p role="status" className="mt-1 font-medium text-gray-700">{sessionLabel}</p>
           </div>
           {ended ? (
             <button type="button" className={primaryReplayButton} onClick={onNewSession}>New replay</button>
@@ -128,16 +128,19 @@ export default function ReplaySession({ id, onNewSession }: { id: string; onNewS
             </button>
           )}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
-          <span>Session ID</span>
-          <code className="select-all rounded-full bg-[#F2F5F4] px-3 py-1 text-gray-900">{id}</code>
-          <button type="button" onClick={copyId} className="cursor-pointer rounded-full bg-[#DDF1EA] px-3 py-1 font-semibold text-[#0E5F4D] hover:bg-[#BFE5D7]">
-            Copy ID
-          </button>
-          <span role="status">{copyMessage}</span>
+        <div className="mt-3 border-t border-gray-200 pt-3 text-sm text-gray-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">Session ID</span>
+            <code className="select-all rounded-full bg-[#F2F5F4] px-2.5 py-1 font-sans tabular-nums text-gray-900">{id}</code>
+            <button type="button" onClick={copyId} className="min-h-9 cursor-pointer rounded-full bg-[#DDF1EA] px-3 py-1 font-semibold text-[#0E5F4D] hover:bg-[#BFE5D7]">
+              Copy ID
+            </button>
+            <span role="status">{copyMessage}</span>
+          </div>
+          <p className="mt-1">Use this ID to find this replay in the logs.</p>
         </div>
         {status && (
-          <p className="mt-2 break-all text-xs text-gray-600" title={status.session.model_sha256}>
+          <p className="mt-2 break-all text-sm text-gray-600" title={status.session.model_sha256}>
             Model <span className="font-mono">{status.session.model_id}</span>
           </p>
         )}
@@ -147,7 +150,7 @@ export default function ReplaySession({ id, onNewSession }: { id: string; onNewS
             <time dateTime={status.last_seen_at}>{contactTime.format(new Date(status.last_seen_at))} UTC</time>
           ) : <span>—</span>}
           {connection && (
-            <span role="status" className={`rounded-full px-2.5 py-1 text-xs font-semibold ${connection[1]}`}>
+            <span role="status" className={`rounded-full px-2.5 py-1 text-sm font-semibold ${connection[1]}`}>
               {connection[0]}
             </span>
           )}
@@ -157,7 +160,7 @@ export default function ReplaySession({ id, onNewSession }: { id: string; onNewS
       </section>
       {pollError && <p className="mt-3 text-rose-800" role="alert">{pollError.message}</p>}
 
-      <h3 className="mt-6 font-semibold">Replay results</h3>
+      <h3 className="mt-5 text-lg font-semibold">Replay results</h3>
       <ReplayMetrics status={status} />
       <ReplayEventTable events={events} sessionEnded={ended} />
     </>

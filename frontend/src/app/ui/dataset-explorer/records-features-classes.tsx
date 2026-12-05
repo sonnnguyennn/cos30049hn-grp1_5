@@ -20,23 +20,23 @@ export default function RecordsFeaturesClasses({ currentDataset, data }: Props) 
   const summary = data[currentDataset - 1];
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-5 @min-[40rem]:grid-cols-3">
+        <dl className="grid min-w-0 grid-cols-2 gap-3 @min-[35rem]:grid-cols-3">
       {types.map(({ name, description }) => {
         const value = summary?.find((field) => field.label === name)?.value;
 
         return (
           <div
             key={name}
-            className="flex min-w-0 flex-col justify-center gap-1.5 rounded-4xl bg-white px-5 py-5 @min-[64rem]:px-10"
+            className="flex min-w-0 flex-col gap-1 rounded-2xl bg-white px-4 py-3 first:col-span-2 sm:p-4 @min-[35rem]:first:col-span-1"
           >
-            <p className="text-2xl text-gray-500">{name}</p>
-            <p className="text-2xl font-semibold text-gray-900">
+            <dt className="text-sm font-medium text-gray-600">{name}</dt>
+            <dd className="text-xl font-semibold text-gray-900">
               {value?.toLocaleString('en-US') ?? '—'}
-            </p>
-            <p className="text-xl text-gray-500">{description}</p>
+            </dd>
+            <dd className="text-sm text-gray-600">{description}</dd>
           </div>
         );
       })}
-    </div>
+    </dl>
   );
 }

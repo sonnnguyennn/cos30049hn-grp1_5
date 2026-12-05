@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 
 const data = [
     [
@@ -35,23 +35,17 @@ export default function ClassDistribution({ currentDataset }: Props) {
     const [isCompact, setIsCompact] = useState(true);
 
     return (
-        <div className='flex min-w-0 flex-col bg-[#FFFFFF] rounded-4xl p-5 sm:p-8 gap-5'>
-            <div className='flex flex-wrap items-start justify-between gap-3'>
-                <p className='text-2xl text-black'>Class distribution by device</p>
-                <div className='bg-[#DDF1EA] h-10 shrink-0 rounded-4xl flex p-3 items-center gap-3'>
-                    <div className='bg-[#127A63] h-3 w-3 rounded-full'></div>
-                    <p className='text-[#127A63]'>Available</p>
-                </div>
-            </div>
+        <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-white p-4 sm:p-5">
+            <h2 className="text-lg font-semibold text-gray-900">Class distribution by device</h2>
 
-            <div className='h-90 w-full min-w-0'>
+            <div className="h-68 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={(width) => setIsCompact(width < 560)}>
                     <BarChart
                         data={data[currentDataset-1]}
                         layout={isCompact ? 'vertical' : 'horizontal'}
                         margin={isCompact
                             ? { top: 8, right: 8, left: 0, bottom: 8 }
-                            : { top: 25, right: 8, left: 30, bottom: 8 }}
+                            : { top: 8, right: 8, left: 24, bottom: 8 }}
                     >
                         {/* Horizontal bars leave room for device names in narrow cards. */}
                         {isCompact ? (
@@ -60,9 +54,9 @@ export default function ClassDistribution({ currentDataset }: Props) {
                                 <YAxis
                                     type="category"
                                     dataKey="device"
-                                    width={110}
+                                    width={140}
                                     interval={0}
-                                    tick={{ width: 100, fontSize: 11 }}
+                                    tick={{ width: 132, fontSize: 14 }}
                                     axisLine={false}
                                     tickLine={false}
                                 />
@@ -70,10 +64,10 @@ export default function ClassDistribution({ currentDataset }: Props) {
                         ) : <XAxis
                             dataKey="device"
                             interval={0}
-                            height={90}
+                            height={104}
                             angle={-45}
                             textAnchor="end"
-                            tick={{ width: 70, fontSize: 11 }}
+                            tick={{ width: 104, fontSize: 14 }}
                             axisLine={false}
                             tickLine={false}
                         />}
@@ -92,26 +86,22 @@ export default function ClassDistribution({ currentDataset }: Props) {
                                 name === 'benign' ? 'Benign' : 'Malicious',
                             ]}
                         />
-                        <Bar dataKey="benign" stackId="classes" fill='#BFE5D7' maxBarSize={40} radius={isCompact ? [5, 0, 0, 5] : [0, 0, 5, 5]}>
-                            {!isCompact && <LabelList dataKey="benign" position="bottom" fontSize={10} offset={-10} fill='#127A63' />}
-                        </Bar>
-                        <Bar dataKey="malicious" stackId="classes" fill='#E9EEED' maxBarSize={40} radius={isCompact ? [0, 5, 5, 0] : [5, 5, 0, 0]}>
-                            {!isCompact && <LabelList dataKey="malicious" fontSize={10} position="top" offset={-10} />}
-                        </Bar>
+                        <Bar dataKey="benign" stackId="classes" fill="#127A63" maxBarSize={25} radius={isCompact ? [5, 0, 0, 5] : [0, 0, 5, 5]} isAnimationActive={false} />
+                        <Bar dataKey="malicious" stackId="classes" fill="#E0703A" maxBarSize={25} radius={isCompact ? [0, 5, 5, 0] : [5, 5, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                 </ResponsiveContainer>
             </div>
 
             <div className='mt-auto flex flex-wrap gap-x-6 gap-y-2'>
-                <div className='flex items-center gap-3'>
-                    <div className='bg-[#BFE5D7] w-5 h-5 shrink-0 rounded-full'></div>
-                    <p className='text-gray-500'>Benign</p>
+                <div className="flex items-center gap-2">
+                    <div className="size-2.5 shrink-0 rounded-full bg-[#127A63]" aria-hidden="true" />
+                    <p className="text-gray-700">Benign</p>
                 </div>
-                <div className='flex items-center gap-3'>
-                    <div className='bg-[#E9EEED] w-5 h-5 shrink-0 rounded-full'></div>
-                    <p className='text-gray-500'>Malicious</p>
+                <div className="flex items-center gap-2">
+                    <div className="size-2.5 shrink-0 rounded-full bg-[#E0703A]" aria-hidden="true" />
+                    <p className="text-gray-700">Malicious</p>
                 </div>
             </div>
-        </div>
+        </section>
     );
 }

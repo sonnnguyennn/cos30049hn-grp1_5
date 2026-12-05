@@ -1,6 +1,6 @@
 'use client';
 
-import { PieChart, Pie, Sector, PieSectorShapeProps, Label, LabelList, LabelProps, Tooltip } from 'recharts';
+import { PieChart, Pie, Sector, PieSectorShapeProps, Tooltip } from 'recharts';
 
 type SummaryField = {
   label: string;
@@ -12,13 +12,9 @@ type Props = {
   data: SummaryField[][];
 };
 
-const colors = ['#127A63', '#9dccbb'];
+const colors = ['#127A63', '#E0703A'];
 
 const MyCustomPie = (props: PieSectorShapeProps) => <Sector {...props} fill={colors[props.index % colors.length]} />;
-
-const MyCustomLabel = (props: LabelProps) => (
-  <Label {...props} fill={(props.index ?? 0) === 0 ? '#FFFFFF' : '#164B3E'} position="inside" />
-);
 
 export default function ClassBalance({ currentDataset, data }: Props) {
     const selectedDataset = data[currentDataset - 1] ?? [];
@@ -34,24 +30,28 @@ export default function ClassBalance({ currentDataset, data }: Props) {
             : 'N/A';
 
     return (
-        <div className='flex min-w-0 flex-col bg-[#ddf1ea] rounded-4xl p-5 sm:p-8 gap-5'>
-            <p className='text-2xl text-black'>Class balance</p>
-            <div className='flex min-w-0 flex-1 items-center'>
-                <PieChart style={{ width: '100%', height: 280, minWidth: 0 }} responsive>
-                    <Pie data={pieData} dataKey="value" innerRadius="60%" outerRadius="85%" shape={MyCustomPie}>
-                        <LabelList dataKey="value" content={MyCustomLabel} formatter={(value) => formatPercentage(Number(value))} fontSize={12} />
-                    </Pie>
+        <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-[#DDF1EA] p-4 sm:p-5">
+            <h2 className="text-lg font-semibold text-gray-900">Class balance</h2>
+            <div className="flex min-w-0 flex-1 items-center">
+                <PieChart style={{ width: '100%', height: 212, minWidth: 0 }} responsive>
+                    <Pie data={pieData} dataKey="value" innerRadius="58%" outerRadius="84%" shape={MyCustomPie} isAnimationActive={false} />
                     <Tooltip formatter={(value) => Number(value).toLocaleString('en-US')} />
                 </PieChart>
             </div>
 
-            <div className='mt-auto flex flex-wrap gap-x-6 gap-y-2'>
-                {pieData.map(entry => (
-                    <p key={entry.name} className='text-gray-500'>
-                        {formatPercentage(entry.value)} {entry.name.toLowerCase()}
-                    </p>
+            <dl className="mt-auto space-y-2">
+                {pieData.map((entry, index) => (
+                    <div key={entry.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <dt className="flex items-center gap-2 text-gray-700">
+                            <span className="size-2.5 rounded-full" aria-hidden="true" style={{ backgroundColor: colors[index] }} />
+                            {entry.name}
+                        </dt>
+                        <dd className="font-semibold tabular-nums text-gray-900">
+                            {entry.value.toLocaleString('en-US')} <span className="font-normal text-gray-700">({formatPercentage(entry.value)})</span>
+                        </dd>
+                    </div>
                 ))}
-            </div>
-        </div>
+            </dl>
+        </section>
     );
 }

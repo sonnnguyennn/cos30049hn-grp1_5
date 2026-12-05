@@ -27,14 +27,11 @@ export default function NavLinks() {
                         key={link.Name}
                         href={link.href}
                         aria-current={isActive ? 'location' : undefined}
-                        className={clsx("flex cursor-pointer rounded-2xl hover:bg-[#BFE5D7]",
-                            {"flex w-full rounded-2xl bg-[#ddf1ea]" : isActive}
+                        className={clsx("flex min-h-10 items-center rounded-xl px-4 py-2 text-base hover:bg-[#BFE5D7]",
+                            isActive ? "bg-[#ddf1ea] font-semibold text-[#0E5F4D]" : "text-gray-700"
                         )}
                         >
-                            <p className={clsx(
-                                "text-[#3d3d3d] text-lg py-2 px-8",
-                                {"text-[#127A63] text-lg py-2 px-8" : isActive}
-                            )}>{link.Name}</p>
+                            {link.Name}
                         </Link>
                     )
                 })
