@@ -7,6 +7,23 @@ export type PiDevice = {
   model_id: string;
 };
 
+export type PiBenchmark = PiDevice & {
+  hardware: string;
+  started_at: string;
+  xgboost_threads: number;
+  batches: {
+    batch_size: number;
+    measured_calls: number;
+    warmup_calls: number;
+    p50_ms_per_call: number;
+    p95_ms_per_call: number;
+    rows_per_second: number;
+  }[];
+};
+
+export const runPiBenchmark = () =>
+  requestJson('/pi/benchmark', { method: 'POST' }) as Promise<PiBenchmark>;
+
 export const getPi = (signal?: AbortSignal) =>
   requestJson('/pi/status', { cache: 'no-store', signal }) as Promise<PiDevice | null>;
 

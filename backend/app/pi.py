@@ -1,10 +1,12 @@
 """The loopback backend brokers a small set of commands to a paired Pi."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from http.client import HTTPConnection, HTTPException
 from ipaddress import IPv4Address, IPv4Network
 import json
 from threading import Lock
+from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import Field, ValidationError
@@ -29,6 +31,22 @@ class PiInfo(Strict):
     device: str = Field(min_length=1, max_length=255)
     model_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     model_id: str = Field(min_length=1, max_length=255)
+
+
+class BenchmarkBatch(Strict):
+    batch_size: Literal[1, 3, 30]
+    measured_calls: int = Field(gt=0)
+    warmup_calls: int = Field(ge=0)
+    p50_ms_per_call: float = Field(gt=0, allow_inf_nan=False)
+    p95_ms_per_call: float = Field(gt=0, allow_inf_nan=False)
+    rows_per_second: float = Field(gt=0, allow_inf_nan=False)
+
+
+class PiBenchmark(PiInfo):
+    hardware: str = Field(min_length=1, max_length=255)
+    started_at: datetime
+    xgboost_threads: int = Field(gt=0)
+    batches: list[BenchmarkBatch] = Field(min_length=2, max_length=3)
 
 
 @dataclass(frozen=True)
@@ -133,3 +151,18 @@ def start_replay(body: SessionCreate):
 @router.post("/replay/{session_id}")
 def resend_replay(session_id: str):
     return _receive_replay(_require_pair(), session_id)
+
+
+@router.post("/benchmark", response_model=PiBenchmark)
+def run_benchmark():
+    pair = _require_pair()
+    device = _check_device(pair)
+    try:
+        result = PiBenchmark.model_validate(_request(pair, "POST", "/v1/benchmark", timeout=45))
+    except ValidationError as error:
+        raise LiveError(502, "pi_invalid_response", "The Pi returned invalid benchmark metrics.") from error
+    if result.address != device.address or result.model_sha256 != device.model_sha256:
+        raise LiveError(409, "model_mismatch", "The Pi model identity changed during the benchmark.")
+    if [batch.batch_size for batch in result.batches] not in ([1, 3], [1, 3, 30]):
+        raise LiveError(502, "pi_invalid_response", "The Pi returned unexpected benchmark batch sizes.")
+    return result

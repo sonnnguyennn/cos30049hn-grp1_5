@@ -5,7 +5,6 @@ import { ArrowRight } from 'lucide-react';
 
 const links = [
     {Name: 'Dataset Explorer', href: '/dashboard/dataset-explorer', color: 'bg-[#E1ECF8]', des: 'N-BaIot primary dataset'},
-    {Name: 'Model Evaluation', href: '/dashboard/model-evaluation', color: 'bg-[#F6EEDF]', des: '3 candidate models'},
     {Name: 'Edge Benchmark', href: '/dashboard/edge-benchmark', color: 'bg-[#FFFFFF]', des: 'Raspberry Pi 4'},
 ]
 

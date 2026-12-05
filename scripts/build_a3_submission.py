@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL_SOURCE = "ml/experiments/xgb_frac1_seed42_lr01/model.json"
 FREEZE_SOURCE = "ml/artifacts/manifests/primary_model_freeze_20261105.json"
 RELEASE_RECEIPT = "ml/artifacts/manifests/primary_inference_handoff_release_20261105.json"
+VALIDATION_30_SHA256 = "e73285bec9f22edbbe92154d7859c562508c50c366304d120780e64016aada34"
 GITHUB_SOURCE = "https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob"
 MARKDOWN_LINK = re.compile(r"(\]\()([^()\s]+)(\))")
 SOURCE_PATHS = (
@@ -71,7 +72,7 @@ def portable_links(commit: str, entries: dict[str, bytes]) -> None:
             entries[name] = MARKDOWN_LINK.sub(rewrite, data.decode("utf-8")).encode("utf-8")
 
 
-def release_entries(ref: str, handoff: Path) -> tuple[str, dict[str, bytes]]:
+def release_entries(ref: str, handoff: Path, validation_30: Path | None = None) -> tuple[str, dict[str, bytes]]:
     commit = git("rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
     model = git("show", f"{commit}:{MODEL_SOURCE}")
     freeze = git("show", f"{commit}:{FREEZE_SOURCE}")
@@ -104,6 +105,11 @@ def release_entries(ref: str, handoff: Path) -> tuple[str, dict[str, bytes]]:
         "IoTGuard_Primary_XGBoost_Handoff.zip": handoff_bytes,
         "SOURCE_COMMIT.txt": (commit + "\n").encode("ascii"),
     })
+    if validation_30:
+        fixture = validation_30.read_bytes()
+        if sha256(fixture) != VALIDATION_30_SHA256:
+            raise ValueError("The 30-row fixture does not match the approved VALIDATION export")
+        entries["backend/model/validation-30.json"] = fixture
     portable_links(commit, entries)
     return commit, entries
 
@@ -112,9 +118,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default="HEAD", help="Git revision to package")
     parser.add_argument("--a2-handoff", type=Path, required=True, help="Original A2 inference ZIP")
+    parser.add_argument("--validation-30", type=Path, help="Approved 30-row VALIDATION JSON for the Pi benchmark")
     parser.add_argument("--output", type=Path, required=True, help="New submission ZIP path")
     args = parser.parse_args()
-    commit, entries = release_entries(args.ref, args.a2_handoff)
+    commit, entries = release_entries(args.ref, args.a2_handoff, args.validation_30)
     with args.output.open("xb") as output:
         try:
             with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:

@@ -1,6 +1,8 @@
 """Serve fixed IoTGuard operations on the Pi's Tailscale address."""
 
 from functools import lru_cache
+from datetime import datetime, timezone
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import IPv4Address, IPv4Network
 import json
@@ -10,6 +12,9 @@ import re
 import secrets
 import sys
 from threading import Lock
+from time import perf_counter_ns
+
+import numpy as np
 
 from pi_replay_sender import build_batch, load_predictor
 
@@ -18,6 +23,31 @@ TAILSCALE = IPv4Network("100.64.0.0/10")
 SESSION_PATH = re.compile(r"/v1/replay/(ses_[a-f0-9]{8})")
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "backend/model/replay-input.json"
+VALIDATION_30_SHA256 = "e73285bec9f22edbbe92154d7859c562508c50c366304d120780e64016aada34"
+
+
+def benchmark(predictor, short_rows, long_rows):
+    started = datetime.now(timezone.utc).isoformat()
+    singles = [[row] for row in short_rows]
+    batches = {1: singles, 3: [short_rows]}
+    if long_rows is not None:
+        batches[30] = [long_rows]
+    results = []
+    for size, inputs in batches.items():
+        times = []
+        for round_index in range(3):
+            for i in range(10):
+                predictor.predict(inputs[(round_index * 10 + i) % len(inputs)])
+            for i in range(200):
+                batch = inputs[(round_index * 200 + i) % len(inputs)]
+                before = perf_counter_ns()
+                predictor.predict(batch)
+                times.append(perf_counter_ns() - before)
+        p50, p95 = np.percentile(times, [50, 95], method="linear") / 1_000_000
+        results.append({"batch_size": size, "measured_calls": len(times), "warmup_calls": 30,
+                        "p50_ms_per_call": float(p50), "p95_ms_per_call": float(p95),
+                        "rows_per_second": size * len(times) * 1_000_000_000 / sum(times)})
+    return {"started_at": started, "batches": results}
 
 
 def serve(address):
@@ -32,6 +62,18 @@ def serve(address):
     if any(actual[key] != expected[key] for key in ("labels", "probabilities")):
         raise ValueError("The Pi model does not match the packaged Replay reference.")
 
+    long_rows = None
+    long_fixture = FIXTURE.with_name("validation-30.json")
+    if long_fixture.is_file():
+        raw = long_fixture.read_bytes()
+        if hashlib.sha256(raw).hexdigest() == VALIDATION_30_SHA256:
+            long_rows = json.loads(raw)["rows"]
+        else:
+            print("Ignoring validation-30.json because its hash differs from the approved fixture.", file=sys.stderr)
+    try:
+        hardware = Path("/sys/firmware/devicetree/base/model").read_text().strip("\0\n")
+    except OSError:
+        hardware = platform.machine()
     token = secrets.token_hex(16)
     device = {"device": platform.node(), "address": address,
               "model_sha256": predictor.model_sha256, "model_id": predictor.model_id}
@@ -73,14 +115,20 @@ def serve(address):
             if not self.authorised():
                 return
             match = SESSION_PATH.fullmatch(self.path)
-            if not match:
+            is_benchmark = self.path == "/v1/benchmark"
+            if not match and not is_benchmark:
                 self.json_response(404, {"message": "Unknown Pi operation."})
                 return
             if not busy.acquire(blocking=False):
                 self.json_response(409, {"message": "Pi inference is busy. Try again."})
                 return
             try:
-                self.json_response(200, predict_session(match[1]))
+                if is_benchmark:
+                    metrics = benchmark(predictor, fixture["rows"], long_rows)
+                    self.json_response(200, {**metrics, **device, "hardware": hardware,
+                                             "xgboost_threads": 2})
+                else:
+                    self.json_response(200, predict_session(match[1]))
             finally:
                 busy.release()
 
