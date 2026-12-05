@@ -26,7 +26,6 @@ For **Replay monitoring** and **Edge Benchmark**, follow the [Pi setup and pairi
 - [Upload formats and sample files](docs/csv-upload-api-guide.md)
 - [API guide](docs/api-and-install-guide.md)
 - [Live API contract](docs/live-api-contract.md)
-- [A2 model reference archive](IoTGuard_Primary_XGBoost_Handoff.zip) with the model documentation, feature contract, sample records and reference predictions
 
 ## References
 

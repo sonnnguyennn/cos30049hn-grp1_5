@@ -107,7 +107,6 @@ def release_entries(ref: str, handoff: Path, validation_30: Path) -> tuple[str, 
         "backend/model/replay-input.json": replay_input,
         "backend/model/replay-expected.json": replay_expected,
         "backend/model/pi-requirements.txt": requirements,
-        "IoTGuard_Primary_XGBoost_Handoff.zip": handoff_bytes,
     })
     fixture = validation_30.read_bytes()
     if sha256(fixture) != VALIDATION_30_SHA256:
