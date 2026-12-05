@@ -141,6 +141,8 @@ class ApiError(Strict):
     code: Literal[
         "validation_error", "model_mismatch", "session_not_found",
         "session_stopped", "payload_too_large", "rate_limited",
+        "pi_address", "pi_busy", "pi_code_rejected", "pi_invalid_response",
+        "pi_not_connected", "pi_offline", "pi_request_failed",
     ]
     message: str
     detail: list[str] | None = None
