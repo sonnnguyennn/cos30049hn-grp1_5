@@ -1,106 +1,155 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
-import { Bar, BarChart, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import Chart from 'chart.js/auto';
+import type { ChartConfiguration } from 'chart.js';
 import { saveBlob } from './download-analysis';
-import type { Analysis } from './types';
+import type { Analysis, TrafficLabel } from './types';
 
 const colors = { benign: '#127A63', malicious: '#E0703A' };
+const base = { animation: false, maintainAspectRatio: false, devicePixelRatio: 2 } as const;
 
-function savePng(card: HTMLElement | null, fileName: string) {
-    const svg = card?.querySelector('svg.recharts-surface');
-    if (!svg) return;
-    const { width, height } = svg.getBoundingClientRect();
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('style', 'font-family: Arial, sans-serif');
-    const image = new Image();
-    image.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = width * 2;
-        canvas.height = height * 2;
-        const context = canvas.getContext('2d');
-        if (!context) return;
-        context.fillStyle = 'white';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => blob && saveBlob(blob, fileName));
-    };
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+function savePng(canvas: HTMLCanvasElement | null, fileName: string) {
+    if (!canvas) return;
+    const image = document.createElement('canvas');
+    image.width = canvas.width;
+    image.height = canvas.height;
+    const context = image.getContext('2d');
+    if (!context) return;
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, image.width, image.height);
+    context.drawImage(canvas, 0, 0);
+    image.toBlob((blob) => blob && saveBlob(blob, fileName));
 }
 
-function ChartCard({ title, note, fileName, children }: { title: string; note: string; fileName: string; children: ReactNode }) {
-    const card = useRef<HTMLDivElement>(null);
+function ChartCard({ title, note, fileName, config, children }: { title: string; note: string; fileName: string; config: ChartConfiguration; children?: ReactNode }) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    useEffect(() => {
+        const target = canvas.current;
+        if (!target) return;
+        const chart = new Chart(target, {
+            ...config,
+            options: {
+                ...config.options,
+                font: { family: getComputedStyle(target).fontFamily, size: 14 },
+            },
+        });
+        return () => chart.destroy();
+    }, [config]);
     return (
-        <div ref={card} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-[#F2F5F4] p-4">
+        <section aria-label={title} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-[#F2F5F4] p-4">
             <div className="flex flex-wrap justify-between gap-2">
                 <div>
                     <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
                     <p className="mt-1 text-gray-700">{note}</p>
                 </div>
-                <button type="button" onClick={() => savePng(card.current, fileName)}
+                <button type="button" onClick={() => savePng(canvas.current, fileName)}
                     className="shrink-0 cursor-pointer self-start font-medium text-[#127A63] hover:underline">Save PNG</button>
             </div>
+            <div className={`relative min-w-0 ${config.type === 'doughnut' ? 'h-49' : 'h-55'}`}>
+                <canvas ref={canvas} role="img" aria-label={title} />
+            </div>
             {children}
-        </div>
+        </section>
     );
 }
 
-type Props = { rows: Analysis['results']; total: number; threshold: number; fileBase: string };
+type Rows = Analysis['results'];
+type Props = { rows: Rows; total: number; threshold: number; fileBase: string };
 
-export default function PredictionCharts({ rows, total, threshold, fileBase }: Props) {
-    if (rows.length === 0) return <p className="rounded-3xl bg-[#F2F5F4] p-5 text-gray-500">No records match the filters.</p>;
-
-    const scope = rows.length === total ? `All ${total} records` : `${rows.length} of ${total} records (filtered)`;
+function buildCharts(rows: Rows, threshold: number) {
     const malicious = rows.filter((row) => row.label === 'malicious').length;
-    const labels = [
-        { name: 'Benign', value: rows.length - malicious, fill: colors.benign },
-        { name: 'Malicious', value: malicious, fill: colors.malicious },
-    ];
 
     const bins = Array.from({ length: 10 }, (_, i) => ({ range: `${i / 10}–${(i + 1) / 10}`, benign: 0, malicious: 0 }));
     for (const row of rows) bins[Math.min(9, Math.floor(row.probability_malicious * 10))][row.label] += 1;
 
     const ordered = [...rows].sort((a, b) => a.row - b.row);
     const block = Math.ceil(ordered.length / 1000);
-    const points: { row: number; probability: number }[] = [];
+    const points: Rows = [];
     for (let i = 0; i < ordered.length; i += block) {
-        const peak = ordered.slice(i, i + block).reduce((a, b) => (b.probability_malicious > a.probability_malicious ? b : a));
-        points.push({ row: peak.row, probability: peak.probability_malicious });
+        points.push(ordered.slice(i, i + block).reduce((a, b) => (b.probability_malicious > a.probability_malicious ? b : a)));
     }
+    const dots = (label: TrafficLabel) => points.filter((point) => point.label === label).map((point) => ({ x: point.row, y: point.probability_malicious }));
+
+    const labels: ChartConfiguration = {
+        type: 'doughnut',
+        data: {
+            labels: ['Benign', 'Malicious'],
+            datasets: [{ data: [rows.length - malicious, malicious], backgroundColor: [colors.benign, colors.malicious] }],
+        },
+        options: base,
+    };
+
+    const distribution: ChartConfiguration = {
+        type: 'bar',
+        data: {
+            labels: bins.map((bin) => bin.range),
+            datasets: [
+                { label: 'Benign', data: bins.map((bin) => bin.benign || null), backgroundColor: colors.benign },
+                { label: 'Malicious', data: bins.map((bin) => bin.malicious || null), backgroundColor: colors.malicious },
+            ],
+        },
+        options: {
+            ...base,
+            interaction: { mode: 'index' },
+            datasets: { bar: { minBarLength: 4, categoryPercentage: 1, barPercentage: 0.95 } },
+            scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } },
+        },
+    };
+
+    const byRow: ChartConfiguration = {
+        type: 'scatter',
+        data: {
+            datasets: [
+                { label: 'Benign', data: dots('benign'), backgroundColor: colors.benign, clip: false },
+                { label: 'Malicious', data: dots('malicious'), backgroundColor: colors.malicious, clip: false },
+            ],
+        },
+        options: {
+            ...base,
+            interaction: { mode: 'nearest', intersect: false },
+            plugins: { tooltip: { callbacks: { title: ([item]) => `Row ${item.parsed.x}`, label: (item) => `${item.dataset.label}: ${item.parsed.y?.toFixed(3)}` } } },
+            scales: { x: { offset: true, ticks: { precision: 0 } }, y: { min: 0, max: 1 } },
+        },
+        plugins: [{
+            id: 'threshold',
+            afterDatasetsDraw: ({ canvas, ctx, chartArea, scales }) => {
+                const y = scales.y.getPixelForValue(threshold);
+                ctx.save();
+                ctx.strokeStyle = ctx.fillStyle = '#6B7280';
+                ctx.font = `14px ${getComputedStyle(canvas).fontFamily}`;
+                ctx.textAlign = 'left';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(chartArea.left, y);
+                ctx.lineTo(chartArea.right, y);
+                ctx.stroke();
+                ctx.fillText(`Threshold ${threshold}`, chartArea.left + 4, y - 4);
+                ctx.restore();
+            },
+        }],
+    };
+
+    return { malicious, block, labels, distribution, byRow };
+}
+
+export default function PredictionCharts({ rows, total, threshold, fileBase }: Props) {
+    const charts = useMemo(() => buildCharts(rows, threshold), [rows, threshold]);
+    if (rows.length === 0) return <p className="rounded-2xl bg-[#F2F5F4] p-4 text-gray-700">No records match the filters. Clear or change the filters to see charts.</p>;
+
+    const scope = rows.length === total ? `All ${total} records` : `${rows.length} of ${total} records (filtered)`;
+    const benign = rows.length - charts.malicious;
 
     return (
         <div className="grid min-w-0 gap-3">
-            <ChartCard title="Predicted labels" note={scope} fileName={`${fileBase}-labels.png`}>
-                <PieChart style={{ width: '100%', height: 196, minWidth: 0 }} responsive>
-                    <Pie data={labels} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="85%" isAnimationActive={false} />
-                    <Tooltip />
-                </PieChart>
-                <p className="text-gray-500">{rows.length - malicious} benign · {malicious} malicious ({Math.round((malicious / rows.length) * 100)}% malicious)</p>
+            <ChartCard title="Predicted labels" note={scope} fileName={`${fileBase}-labels.png`} config={charts.labels}>
+                <p className="text-gray-500">{benign} benign · {charts.malicious} malicious ({Math.round((charts.malicious / rows.length) * 100)}% malicious)</p>
             </ChartCard>
 
-            <ChartCard title="Malicious probability distribution" note={`${scope} · ${threshold} or more is malicious`} fileName={`${fileBase}-distribution.png`}>
-                <ResponsiveContainer width="100%" height={220} minWidth={0}>
-                    <BarChart data={bins}>
-                        <XAxis dataKey="range" fontSize={14} minTickGap={8} />
-                        <YAxis allowDecimals={false} fontSize={14} width={36} />
-                        <Tooltip />
-                        <Bar dataKey="benign" name="Benign" stackId="label" fill={colors.benign} isAnimationActive={false} />
-                        <Bar dataKey="malicious" name="Malicious" stackId="label" fill={colors.malicious} isAnimationActive={false} />
-                    </BarChart>
-                </ResponsiveContainer>
-            </ChartCard>
+            <ChartCard title="Malicious probability distribution" note={`${scope}. Scores of ${threshold} or higher are flagged.`} fileName={`${fileBase}-distribution.png`} config={charts.distribution} />
 
-            <ChartCard title="Malicious probability by row" note={`${scope} · x axis is the row number (no timestamps in uploads)`} fileName={`${fileBase}-by-row.png`}>
-                <ResponsiveContainer width="100%" height={220} minWidth={0}>
-                    <LineChart data={points}>
-                        <XAxis dataKey="row" fontSize={14} />
-                        <YAxis domain={[0, 1]} fontSize={14} width={36} />
-                        <Tooltip />
-                        <ReferenceLine y={threshold} stroke="#6B7280" strokeDasharray="4 4" label={{ value: `Threshold ${threshold}`, position: 'insideTopRight', fontSize: 14 }} />
-                        <Line dataKey="probability" name="Malicious probability" stroke={colors.malicious} strokeWidth={2} dot={points.length <= 200} isAnimationActive={false} />
-                    </LineChart>
-                </ResponsiveContainer>
-                {block > 1 && <p className="text-sm text-gray-500">Showing the highest score in each block of {block} rows.</p>}
+            <ChartCard title="Malicious probability by row" note={`${scope}. The horizontal axis shows the original row numbers.`} fileName={`${fileBase}-by-row.png`} config={charts.byRow}>
+                {charts.block > 1 && <p className="text-sm text-gray-500">Showing the highest score in each block of {charts.block} rows.</p>}
             </ChartCard>
         </div>
     );
