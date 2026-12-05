@@ -291,6 +291,10 @@ async def post_events(session_id: str, request: Request):
         raise LiveError(422, "validation_error", "Invalid event batch",
                         format_errors(error.errors()))
 
+    return ingest_events(session_id, batch)
+
+
+def ingest_events(session_id: str, batch: EventBatch) -> EventBatchResult:
     predictor = _backend_model()
     with _LOCK:
         state = _get(session_id)

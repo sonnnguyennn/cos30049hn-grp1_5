@@ -2,6 +2,8 @@
 
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { startReplay } from '@/app/dashboard/prediction/replay-monitoring/live-api';
+import type { PiDevice } from '@/app/dashboard/pi-api';
+import PiConnection from '../pi-connection';
 import ReplaySession from './replay-session';
 import ReplayStartForm from './replay-start-form';
 import { replayErrorMessage } from './replay-ui';
@@ -28,6 +30,7 @@ export default function ReplayMonitoring() {
   const [source, setSource] = useState('pi-validation');
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+  const [device, setDevice] = useState<PiDevice | null>(null);
 
   function selectSession(nextId: string) {
     setSelectedId(nextId);
@@ -55,15 +58,15 @@ export default function ReplayMonitoring() {
 
   if (id === null) return null;
 
-  return id ? (
-    <ReplaySession key={id} id={id} onNewSession={() => selectSession('')} />
-  ) : (
-    <ReplayStartForm
-      source={source}
-      starting={starting}
-      error={error}
-      onSourceChange={setSource}
-      onSubmit={start}
-    />
+  return (
+    <>
+      <PiConnection onDeviceChange={setDevice} />
+      {id ? (
+        <ReplaySession key={id} id={id} paired={!!device} onNewSession={() => selectSession('')} />
+      ) : (
+        <ReplayStartForm source={source} starting={starting} error={error} paired={!!device}
+          onSourceChange={setSource} onSubmit={start} />
+      )}
+    </>
   );
 }

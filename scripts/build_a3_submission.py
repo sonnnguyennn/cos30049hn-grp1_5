@@ -22,6 +22,7 @@ MARKDOWN_LINK = re.compile(r"(\]\()([^()\s]+)(\))")
 SOURCE_PATHS = (
     "README.md",
     "Start IoTGuard.cmd",
+    "start-pi.sh",
     "backend",
     "frontend",
     "docs/analysis-response.md",
@@ -31,6 +32,7 @@ SOURCE_PATHS = (
     "docs/pi-replay-sender.md",
     "docs/pi-replay-local-result.json",
     "scripts/pi_replay_sender.py",
+    "scripts/pi_service.py",
     "scripts/start_windows.py",
     "scripts/build_a3_submission.py",
 )
@@ -88,9 +90,17 @@ def release_entries(ref: str, handoff: Path) -> tuple[str, dict[str, bytes]]:
         entries = {item.filename: source.read(item) for item in source.infolist()
                    if not item.is_dir()}
 
+    with ZipFile(io.BytesIO(handoff_bytes)) as bundle:
+        replay_input = bundle.read("example_input.json")
+        replay_expected = bundle.read("example_expected.json")
+        requirements = bundle.read("requirements.txt")
+
     entries.update({
         "backend/model/model.json": model,
         "backend/model/freeze.json": freeze,
+        "backend/model/replay-input.json": replay_input,
+        "backend/model/replay-expected.json": replay_expected,
+        "backend/model/pi-requirements.txt": requirements,
         "IoTGuard_Primary_XGBoost_Handoff.zip": handoff_bytes,
         "SOURCE_COMMIT.txt": (commit + "\n").encode("ascii"),
     })

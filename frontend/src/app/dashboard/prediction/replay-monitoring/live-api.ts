@@ -35,12 +35,16 @@ type EventPage = { events: ReplayEvent[]; next_after_seq: number };
 const sessionPath = (id: string) => `/live/sessions/${encodeURIComponent(id)}`;
 
 export async function startReplay(sourceName: string): Promise<LiveSession> {
-  const data = await requestJson('/live/sessions', {
+  const data = await requestJson('/pi/replay', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source_name: sourceName }),
   });
   return data as LiveSession;
+}
+
+export async function resendReplay(id: string): Promise<void> {
+  await requestJson(`/pi/replay/${encodeURIComponent(id)}`, { method: 'POST' });
 }
 
 export async function stopReplay(id: string): Promise<void> {
