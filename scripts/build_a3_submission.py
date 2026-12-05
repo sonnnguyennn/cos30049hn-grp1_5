@@ -93,7 +93,7 @@ def release_entries(ref: str, handoff: Path) -> tuple[str, dict[str, bytes]]:
     with ZipFile(io.BytesIO(handoff_bytes)) as bundle:
         replay_input = bundle.read("example_input.json")
         replay_expected = bundle.read("example_expected.json")
-        requirements = bundle.read("requirements.txt")
+        requirements = bundle.read("requirements.txt").replace(b"xgboost==", b"xgboost-cpu==")
 
     entries.update({
         "backend/model/model.json": model,
