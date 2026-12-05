@@ -12,10 +12,10 @@ export default function SideNav() {
   const [open, setOpen] = useState(false);
   const content = (
     <nav aria-label="Main navigation" className="flex flex-col py-1">
-      <Link className="flex h-25 items-center justify-center" href="/dashboard" onClick={() => setOpen(false)}>
+      <Link className="flex h-19 items-center justify-center" href="/dashboard" onClick={() => setOpen(false)}>
         <Logo />
       </Link>
-      <div className="flex flex-col gap-2 px-2" onClick={(event) => {
+      <div className="flex flex-col gap-1 px-2" onClick={(event) => {
         if ((event.target as HTMLElement).closest("a")) setOpen(false);
       }}>
         <NavLinks />
@@ -25,9 +25,9 @@ export default function SideNav() {
 
   return (
     <>
-      <div className="flex items-center px-4 pt-4 md:hidden">
+      <div className="flex items-center px-3 pt-2 md:hidden">
         <IconButton aria-label="Open navigation" aria-expanded={open} aria-controls={open ? "mobile-navigation" : undefined} onClick={() => setOpen(true)}>
-          <Menu />
+          <Menu size={20} />
         </IconButton>
       </div>
       <Drawer
@@ -38,7 +38,7 @@ export default function SideNav() {
         slotProps={{ paper: { id: "mobile-navigation", sx: { width: 256 } } }}
       >
         <div className="flex justify-end px-2 pt-2">
-          <IconButton aria-label="Close navigation" onClick={() => setOpen(false)}><X /></IconButton>
+          <IconButton aria-label="Close navigation" onClick={() => setOpen(false)}><X size={20} /></IconButton>
         </div>
         {content}
       </Drawer>
@@ -46,9 +46,9 @@ export default function SideNav() {
         variant="permanent"
         sx={{
           display: "none",
-          "@media (min-width: 768px)": { display: "block", width: 256, flexShrink: 0 },
+          "@media (min-width: 768px)": { display: "block", width: 224, flexShrink: 0 },
         }}
-        slotProps={{ paper: { sx: { width: 224, margin: 2, height: "calc(100% - 32px)", border: 0, borderRadius: 4 } } }}
+        slotProps={{ paper: { sx: { width: 200, margin: 1.5, height: "calc(100% - 24px)", border: 0, borderRadius: 4 } } }}
       >
         {content}
       </Drawer>

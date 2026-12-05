@@ -13,10 +13,10 @@ import numpy as np
 import xgboost as xgb
 
 if __package__:
-    from .predictor import FREEZE_PATH, N_FEATURES, get_predictor
+    from .predictor import FREEZE_PATH, N_FEATURES, THRESHOLD, get_predictor
     from .upload_limits import MAX_ROWS, MAX_UPLOAD_BYTES, UPLOAD_LIMIT_MESSAGE
 else:
-    from predictor import FREEZE_PATH, N_FEATURES, get_predictor
+    from predictor import FREEZE_PATH, N_FEATURES, THRESHOLD, get_predictor
     from upload_limits import MAX_ROWS, MAX_UPLOAD_BYTES, UPLOAD_LIMIT_MESSAGE
 
 # Paths and the SHA-256 check now live in predictor.py (shared with the Raspberry Pi).
@@ -199,7 +199,7 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
     if (probabilities.shape != (len(rows),) or not np.isfinite(probabilities).all()
             or np.any((probabilities < 0) | (probabilities > 1))):
         raise RuntimeError("Model returned invalid probabilities")
-    malicious = probabilities >= 0.5
+    malicious = probabilities >= THRESHOLD
     results = []
     for i, probability in enumerate(probabilities):
         score = float(probability)
@@ -221,7 +221,7 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
     response = {
         "schema_version": "traffic_analysis_v2",
         "model": predictor.model_id,
-        "threshold": 0.5,
+        "threshold": THRESHOLD,
         "runtime": {"numpy": np.__version__, "xgboost": xgb.__version__},
         "summary": {
             "rows": len(rows),
@@ -238,7 +238,7 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
             "mean_score": float(np.mean(probabilities, dtype=np.float64)),
             "mean_confidence": float(np.mean([row["confidence"] for row in results])),
             "score_type": "probability_malicious",
-            "threshold": 0.5,
+            "threshold": THRESHOLD,
             "model": {
                 "id": predictor.model_id,
                 "name": "XGBoost binary traffic classifier",

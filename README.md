@@ -1,75 +1,33 @@
-# IoTGuard
+# IoTGuard A3
 
-IoTGuard classifies IoT traffic from structured features. N-BaIoT is the primary dataset. Bot-IoT supports separate experiments.
+IoTGuard uses a frozen N-BaIoT XGBoost model to classify saved network records as benign or malicious. Each record contains 115 precomputed traffic features in model order.
 
-| Area | Start here |
-| --- | --- |
-| FastAPI service | [Backend setup](backend/README.md) |
-| Next.js dashboard | [Frontend setup](frontend/README.md) |
-| Model, datasets and experiments | [ML setup](ml/README.md) and [current status](ml/docs/current-status.md) |
-| Cross-component changes | [Repository layout](docs/repository-layout.md) and [Git tracking policy](docs/git-tracking.md) |
+## Run on Windows
 
-## Install and run the A3 submission ZIP on Windows
+1. Install Python 3.12 with the Windows Python launcher, Node.js 24 or 25, and pnpm 11. See the installers in [References](#references). The first installation needs internet access.
+2. Extract the ZIP into a new folder. The ZIP root contains [SOURCE_COMMIT.txt](SOURCE_COMMIT.txt), `backend/` and `frontend/`.
+3. Open two Windows PowerShell windows. In both, replace the example path with your ZIP root and run:
 
-Extract the ZIP into an empty directory. Open PowerShell at the root containing
-`SOURCE_COMMIT.txt`, `backend/` and `frontend/`. The frozen model and manifest
-are packaged as `backend/model/model.json` and `backend/model/freeze.json`.
+   ```powershell
+   Set-Location -LiteralPath 'C:\Downloads\IoTGuard A3'
+   ```
 
-Install the backend into a new Python 3.12 environment. Keep this terminal open
-while the backend is serving requests. Run every command from the extracted root.
+4. In the first window, [install the backend](backend/README.md#first-time-setup-on-windows), then [start it](backend/README.md#start-or-restart-the-backend) on port 8000.
+5. In the second window, [install the frontend](frontend/README.md#first-time-setup-on-windows), then [start it](frontend/README.md#start-or-restart-the-frontend) on port 3000. Keep both windows open.
+6. Open [the dashboard](http://127.0.0.1:3000/dashboard) and select **Prediction → Manual analysis**. Choose [predict_input.csv](backend/examples/predict_input.csv), click **Run analysis**, and repeat with [predict_input.json](backend/examples/predict_input.json). Both samples contain the same three records and should show 115 features, 2 benign and 1 malicious.
+7. To stop, press **Ctrl+C** in both windows. To run again, start the backend and then the frontend using the same environments.
 
-```powershell
-# Create the virtual environment: run ONE of these two lines
-py -3.12 -m venv .\backend\.venv
-python -m venv .\backend\.venv
+## Connect the Pi
 
-# Then run the rest
-$py = '.\backend\.venv\Scripts\python.exe'
-& $py -m pip install -e .\backend
-$env:IOTGUARD_MODEL_PATH = (Resolve-Path '.\backend\model\model.json').Path
-$env:IOTGUARD_FREEZE_PATH = (Resolve-Path '.\backend\model\freeze.json').Path
-& $py -B -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
-```
+For **Replay monitoring** and **Edge Benchmark**, follow the [Pi setup and pairing guide](docs/pi-replay-sender.md) with the same ZIP on both devices. You can use **Manual analysis** with the laptop alone.
 
-Open [model info](http://127.0.0.1:8000/model/info) and check the model SHA-256 and
-115 features. From a separate PowerShell at the extracted root, upload the sample
-and check that the response reports 3 rows, 2 benign and 1 malicious.
+## Data and API
 
-```powershell
-curl.exe --fail-with-body -F "file=@backend/examples/predict_input.csv" http://127.0.0.1:8000/predict
-cd frontend
-pnpm install --frozen-lockfile
-$env:NEXT_PUBLIC_API_URL = 'http://127.0.0.1:8000'
-pnpm dev --hostname localhost --port 3000
-```
+- [Upload formats and sample files](docs/csv-upload-api-guide.md)
+- [API guide](docs/api-and-install-guide.md)
+- [Live API contract](docs/live-api-contract.md)
+- [A2 model reference archive](IoTGuard_Primary_XGBoost_Handoff.zip) with the model documentation, feature contract, sample records and reference predictions
 
-Open [Manual Analysis](http://localhost:3000/dashboard/prediction/manual-analysis).
-For Replay from a physical Pi, run the backend with one worker bound to the
-laptop's lab LAN or Tailscale IPv4 address. Set the frontend's
-`NEXT_PUBLIC_API_URL` to that same backend URL before starting or building it.
-Start a replay session in the browser, copy its ID and follow the
-[Pi runbook](docs/pi-replay-sender.md). The A2 inference ZIP at the extracted root
-contains the three VALIDATION vectors and their expected predictions.
+## References
 
-To rebuild the package from Git, run the command below from the repository root
-and supply the verified A2 handoff ZIP and a new output path outside the checkout.
-
-```powershell
-# Use whichever of these works on your machine:
-python .\scripts\build_a3_submission.py --ref HEAD --a2-handoff 'C:\path\IoTGuard_Primary_XGBoost_Handoff.zip' --output 'C:\path\IoTGuard_A3.zip'
-py -3.12 .\scripts\build_a3_submission.py --ref HEAD --a2-handoff 'C:\path\IoTGuard_Primary_XGBoost_Handoff.zip' --output 'C:\path\IoTGuard_A3.zip'
-```
-
-## Run the application
-
-Start the backend and frontend in separate terminals, then open the [dashboard](http://localhost:3000/dashboard). The frontend calls the backend at `http://127.0.0.1:8000` by default.
-
-Manual Analysis uploads a CSV or JSON file to `POST /predict`. It requires 115 pre-extracted features in the frozen order. Use the [upload guide](docs/csv-upload-api-guide.md) for a quick check and the [response contract](docs/analysis-response.md) for report fields.
-
-Each successful upload saves an analysis summary and full JSON report. Recent Activities lists saved runs and lets you export their reports. The dashboard shows the two latest analyses.
-
-Open **Prediction → Replay monitoring** to start a session for Pi predictions. The [Pi replay runbook](docs/pi-replay-sender.md) covers the sender, repeat delivery and verification. The [live monitoring contract](docs/live-api-contract.md) defines the API and retry rules.
-
-The release package also contains `IoTGuard_Primary_XGBoost_Handoff.zip` (SHA-256 `6ff11f67d25c75822b51936cfa22a7746b6a28ed7f2cc4de7b39cfee89ed6d77`), which holds the three validated input rows the Pi sender replays. `SOURCE_COMMIT.txt` records the full Git commit the package was built from.
-
-The [A2 classifier handoff](ml/docs/handoffs/A2_CLASSIFIER_EVALUATION.md) records the accepted model and evaluation.
+[Python downloads](https://www.python.org/downloads/) · [Node.js downloads](https://nodejs.org/en/download) · [pnpm installation](https://pnpm.io/installation)

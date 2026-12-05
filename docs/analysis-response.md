@@ -41,11 +41,17 @@ Keep metadata separate from the 115 model features.
 - **CSV.** Append `sample_name`, `ground_truth` or both after the ordered feature columns. Labels accept `benign`, `malicious`, `0`, `1` or an empty cell. Case and surrounding whitespace are ignored.
 - **JSON.** Add a `sample_metadata` array with one object per row. Each object may contain `sample_name` and `ground_truth`. Labels accept `"benign"`, `"malicious"`, numeric `0` or `1`, or `null`. Omitted fields are unknown.
 
-Sample names, when provided, must be nonblank strings of at most 200 characters. See the [sample prediction guide](../ml/docs/experiments/sample_prediction.md) for VALIDATION inputs and the [TEST upload export guide](../ml/docs/experiments/test_upload_export.md) for labeled exports.
+Sample names, when provided, must be nonblank strings of at most 200 characters. See the [upload guide](csv-upload-api-guide.md) for the supported file formats.
 
 ## View and export
 
 Manual Analysis supports search by name or row number, prediction and match filters, sorting and pagination. The batch summary covers the entire upload. **Export** saves the full report as `<input-name>-analysis.json`, including rows outside the current table view.
+
+## Exports
+
+- **JSON** contains the full analysis report, including every row in the upload.
+- **CSV** contains the rows that match the current filters, ordered by their original row numbers.
+- **PNG** is an image of the chart on screen, using the current filters.
 
 ## Saved analysis history
 

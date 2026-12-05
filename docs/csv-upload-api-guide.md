@@ -1,6 +1,8 @@
-# Try Manual Analysis
+# Manual Analysis upload reference
 
-`POST /predict` accepts a UTF-8 CSV or JSON file in the multipart field `file`. Each row must contain 115 raw N-BaIoT features in the exact order in the [freeze manifest](../ml/artifacts/manifests/primary_model_freeze_20261105.json), under `input_contract.feature_order`. Extract the features before uploading. Use the raw values directly.
+Use the [submission README](../README.md#run-on-windows) to start IoTGuard and open Manual Analysis.
+
+`POST /predict` accepts a UTF-8 CSV or JSON file in the multipart field `file`. Each row must contain all 115 precomputed traffic features in the order listed under `input_contract.feature_order` in the [freeze manifest](../backend/model/freeze.json). Use raw feature values. For PCAP files, use a compatible extractor that reproduces the statistics, units and order.
 
 | Format | Required content |
 | --- | --- |
@@ -11,16 +13,18 @@ Both formats accept optional sample names and ground-truth labels. See the [resp
 
 ## Try the API
 
-Start the [backend](../backend/README.md#run-locally), then run from the repository root:
+Run either command in Windows PowerShell from the ZIP root while the backend is listening at `http://127.0.0.1:8000`.
 
 ```powershell
 curl.exe -sS -F "file=@backend/examples/predict_input.csv" http://127.0.0.1:8000/predict
 curl.exe -sS -F "file=@backend/examples/predict_input.json" http://127.0.0.1:8000/predict
 ```
 
-In [Swagger](http://127.0.0.1:8000/docs), expand `POST /predict`, choose **Try it out**, select one of the example files and execute. To check the web interface, upload the same files in [Manual Analysis](http://localhost:3000/dashboard/prediction/manual-analysis).
+In [Swagger](http://127.0.0.1:8000/docs), expand `POST /predict`, choose **Try it out**, select one of the example files and execute. The same files work in the browser through Manual Analysis.
 
-The [CSV](../backend/examples/predict_input.csv) and [JSON](../backend/examples/predict_input.json) contain the same three synthetic rows and give the same labels and probabilities. For real VALIDATION inputs, follow the [sample prediction guide](../ml/docs/experiments/sample_prediction.md).
+The [CSV](../backend/examples/predict_input.csv) and [JSON](../backend/examples/predict_input.json) are the two upload files. They contain the same three synthetic rows and return 3 records, 115 features, 2 benign and 1 malicious with identical probabilities. Replay uses separate approved VALIDATION sets of three and 30 records.
+
+The other JSON files in the examples folder show API responses, error bodies and `live_*.json` requests or test fixtures. Use [the examples guide](../backend/examples/README.md) to identify their purpose.
 
 ## Response and errors
 

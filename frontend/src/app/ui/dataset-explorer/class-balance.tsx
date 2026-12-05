@@ -1,57 +1,43 @@
 'use client';
 
-import { PieChart, Pie, Sector, PieSectorShapeProps, Label, LabelList, LabelProps, Tooltip } from 'recharts';
+import { Pie, PieChart, Tooltip } from 'recharts';
+import { type DatasetSummary, recordCount } from './dataset-summary';
 
-type SummaryField = {
-  label: string;
-  value: number | null;
-};
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 3 });
 
-type Props = {
-  currentDataset: number;
-  data: SummaryField[][];
-};
+type Props = Pick<DatasetSummary, 'classBalance' | 'records'>;
 
-const colors = ['#127A63', '#9dccbb'];
+export default function ClassBalance({ classBalance, records }: Props) {
+  return (
+    <section aria-labelledby="class-balance" className="flex min-w-0 flex-col gap-3 rounded-3xl bg-[#DDF1EA] p-4 sm:p-5">
+      <h2 id="class-balance" className="text-lg font-semibold text-gray-900">Class balance</h2>
+      <div className="flex min-w-0 flex-1 items-center">
+        <PieChart style={{ width: '100%', height: 164, minWidth: 0 }} responsive>
+          <Pie
+            data={classBalance}
+            dataKey="value"
+            nameKey="label"
+            innerRadius="57%"
+            outerRadius="86%"
+            isAnimationActive={false}
+          />
+          <Tooltip formatter={value => recordCount.format(Number(value))} />
+        </PieChart>
+      </div>
 
-const MyCustomPie = (props: PieSectorShapeProps) => <Sector {...props} fill={colors[props.index % colors.length]} />;
-
-const MyCustomLabel = (props: LabelProps) => (
-  <Label {...props} fill={(props.index ?? 0) === 0 ? '#FFFFFF' : '#164B3E'} position="inside" />
-);
-
-export default function ClassBalance({ currentDataset, data }: Props) {
-    const selectedDataset = data[currentDataset - 1] ?? [];
-    const pieData = ['Benign', 'Malicious'].map(name => ({
-        name,
-        value: selectedDataset.find(field => field.label === `${name} records`)?.value ?? 0,
-    }));
-
-    const total = pieData.reduce((sum, entry) => sum + entry.value, 0);
-    const formatPercentage = (value: number) =>
-        total > 0
-            ? `${Number(((value / total) * 100).toFixed(1))}%`
-            : 'N/A';
-
-    return (
-        <div className='flex min-w-0 flex-col bg-[#ddf1ea] rounded-4xl p-5 sm:p-8 gap-5'>
-            <p className='text-2xl text-black'>Class balance</p>
-            <div className='flex min-w-0 flex-1 items-center'>
-                <PieChart style={{ width: '100%', height: 280, minWidth: 0 }} responsive>
-                    <Pie data={pieData} dataKey="value" innerRadius="60%" outerRadius="85%" shape={MyCustomPie}>
-                        <LabelList dataKey="value" content={MyCustomLabel} formatter={(value) => formatPercentage(Number(value))} fontSize={12} />
-                    </Pie>
-                    <Tooltip formatter={(value) => Number(value).toLocaleString('en-US')} />
-                </PieChart>
-            </div>
-
-            <div className='mt-auto flex flex-wrap gap-x-6 gap-y-2'>
-                {pieData.map(entry => (
-                    <p key={entry.name} className='text-gray-500'>
-                        {formatPercentage(entry.value)} {entry.name.toLowerCase()}
-                    </p>
-                ))}
-            </div>
-        </div>
-    );
+      <dl className="mt-auto space-y-2">
+        {classBalance.map(entry => (
+          <div key={entry.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <dt className="flex items-center gap-2 text-gray-700">
+              <span className="size-2.5 rounded-full" aria-hidden="true" style={{ backgroundColor: entry.fill }} />
+              {entry.label}
+            </dt>
+            <dd className="font-semibold tabular-nums text-gray-900">
+              {recordCount.format(entry.value)} <span className="font-normal text-gray-700">({percent.format(entry.value / records)})</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }

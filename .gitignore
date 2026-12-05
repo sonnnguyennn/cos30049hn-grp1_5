@@ -10,6 +10,8 @@
 
 # Python environments, caches, and build output
 **/.venv/
+**/.pi-venv/
+.iotguard-install
 **/venv/
 **/__pycache__/
 **/.pytest_cache/

@@ -2,6 +2,7 @@
 
 import { useId, useState, type SubmitEvent } from "react";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import { API_URL } from "@/app/dashboard/api";
 import type { Analysis } from "./types";
 
 type Props = {
@@ -9,10 +10,6 @@ type Props = {
     setResult: (result: Analysis | null) => void;
     setError: (error: string) => void;
 }
-
-const API_URL = (
-    process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
-).replace(/\/$/, "");
 
 export default function InputPrediction({ error, setResult, setError }: Props) {
     const fileInputId = useId();
@@ -47,56 +44,55 @@ export default function InputPrediction({ error, setResult, setError }: Props) {
         }
     }
     return (
-        <div className='flex min-w-0 flex-1 flex-col bg-[#FFFFFF] w-full h-full rounded-4xl px-10 py-10 gap-5 basis-1/3'>
-            <p className='text-2xl text-black'>Input</p>
-            <p className='text-xl text-gray-400'>Upload a CSV or JSON file to analyze traffic records.</p>
+        <section className="flex min-w-0 flex-col gap-4 rounded-3xl bg-white p-4 sm:p-5">
+            <h2 className="text-xl font-semibold text-gray-900">Manual analysis</h2>
+            <section aria-labelledby={`${fileInputId}-help`} className="space-y-2 text-gray-700">
+                <h3 id={`${fileInputId}-help`} className="text-lg font-semibold text-gray-900">What to upload</h3>
+                <p id={`${fileInputId}-formats`}>Every CSV or JSON record needs all 115 precomputed traffic features in model order. For PCAP files, use a compatible feature extractor before uploading.</p>
+                <p>Open <strong>backend/examples/</strong> in the extracted ZIP. <strong>predict_input.csv</strong> and <strong>predict_input.json</strong> contain the same three sample records. Expect <strong>2 benign, 1 malicious</strong>.</p>
+            </section>
 
-            <div className="space-y-2 text-gray-500">
-                <p className='text-2xl text-gray-400'>Traffic file</p>
-                <form onSubmit={analyze} className="flex flex-col items-center gap-4">
-                    <div className="flex flex-row w-full items-center gap-2">
-                        <input
-                            type="file"
-                            accept=".csv,.json"
-                            aria-label="Traffic CSV or JSON"
-                            disabled={loading}
-                            onChange={(event) => {
-                                setFile(event.target.files?.[0] ?? null);
-                                setResult(null);
-                                setError("");
-                            }}
-                            className="peer sr-only"
-                            id={fileInputId}
-                            aria-describedby={`${fileInputId}-name`}
-                        />
+            <form onSubmit={analyze} className="grid gap-3">
+                <p className="font-medium text-gray-800">Traffic file</p>
+                <div className="flex min-w-0 items-center gap-2">
+                    <input
+                        type="file"
+                        accept=".csv,.json"
+                        aria-label="Traffic CSV or JSON"
+                        disabled={loading}
+                        onChange={(event) => {
+                            setFile(event.target.files?.[0] ?? null);
+                            setResult(null);
+                            setError("");
+                        }}
+                        className="peer sr-only"
+                        id={fileInputId}
+                        aria-describedby={`${fileInputId}-formats ${fileInputId}-name`}
+                    />
 
-                        <div className="bg-[#F2F5F4] h-15 w-full flex justify-center items-center rounded-2xl">
-                            <span id={`${fileInputId}-name`} className=" text-xl text-gray-400" >
-                                {file?.name ?? "No file selected yet"}
-                            </span>
-                        </div>
+                    <span id={`${fileInputId}-name`} className="flex min-h-11 min-w-0 flex-1 items-center break-all rounded-xl bg-[#F2F5F4] px-3 py-2 text-gray-700">
+                        {file?.name ?? "No file selected"}
+                    </span>
 
-                        <label
-                            htmlFor={fileInputId}
-                            className="flex cursor-pointer w-15 h-15 aspect-square items-center justify-center rounded-2xl bg-[#ddf1ea] text-emerald-700 hover:bg-[#BFE5D7]"
-                        >
-                            <FileUploadOutlinedIcon fontSize="large" />
-                        </label>
-                    </div>
-                    
-                    <div className="h-10"></div>
-                    <button
-                        type="submit"
-                        disabled={!file || loading}
-                        className="rounded-4xl cursor-pointer bg-gray-900 text-amber-50 px-4 py-2 w-full text-2xl enabled:hover:bg-gray-800"
+                    <label
+                        htmlFor={fileInputId}
+                        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#DDF1EA] text-[#127A63] hover:bg-[#BFE5D7] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#127A63]"
                     >
-                        {loading ? "Analyzing..." : "Run analysis"}
-                    </button>
-                </form>
-                <p className='text-xl text-gray-400'>Accepts pre-extracted N-BaIoT feature records. PCAP files are not supported.</p>
-                {error && <p role="alert">{error}</p>}
-            </div>
-        </div>
+                        <FileUploadOutlinedIcon fontSize="small" aria-hidden="true" />
+                        <span className="sr-only">Choose file</span>
+                    </label>
+                </div>
+
+                <button
+                    type="submit"
+                    disabled={!file || loading}
+                    className="min-h-10 w-fit rounded-full bg-gray-900 px-4 py-2 text-sm font-semibold text-white enabled:cursor-pointer enabled:hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    {loading ? "Analyzing..." : "Run analysis"}
+                </button>
+            </form>
+            {error && <p role="alert" className="text-rose-800">{error}</p>}
+        </section>
     );
 }
 

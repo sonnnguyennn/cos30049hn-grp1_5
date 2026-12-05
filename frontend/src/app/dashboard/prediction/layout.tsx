@@ -1,19 +1,14 @@
-"use client";
-
-import { inter } from '@/app/ui/fonts';
 import AnalysisSwitch from '@/app/ui/prediction/analysis-switch';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h1 className={`${inter.className} text-4xl text-black`}>Prediction</h1>
-      <h2 className={`${inter.className} text-2xl text-gray-500`}>Classify pre-extracted N-BaIoT feature records as benign or malicious.</h2>
-      
-      <div className="page-break h-3"></div>
+    <div className="flex min-w-0 flex-col gap-4">
+      <header>
+        <h1 className="text-3xl font-semibold text-gray-900">Prediction</h1>
+        <p className="mt-1 text-gray-600">Classify saved network records as benign or malicious.</p>
+      </header>
       <AnalysisSwitch />
-      <div className="page-break h-3"></div>
-      
-      <div>{children}</div>
+      {children}
     </div>
   );
 }

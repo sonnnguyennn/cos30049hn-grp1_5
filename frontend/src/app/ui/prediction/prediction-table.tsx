@@ -19,7 +19,7 @@ function Label({ label }: { label: TrafficLabel | null }) {
     );
 }
 
-export default function PredictionTable({ rows, total }: { rows: Analysis['results']; total: number }) {
+export default function PredictionTable({ rows, total, threshold }: { rows: Analysis['results']; total: number; threshold: number }) {
     const [sort, setSort] = useState<{ field: SortField; direction: number }>({ field: 'row', direction: 1 });
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -42,20 +42,20 @@ export default function PredictionTable({ rows, total }: { rows: Analysis['resul
     return (
         <Box component="section" className="min-w-0 overflow-hidden rounded-3xl border border-[#E3EBE7]" sx={{
             fontFamily: 'inherit', color: '#3D3D3D',
-            '& .MuiTableCell-root, & .MuiInputBase-root, & .MuiFormLabel-root, & .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': { fontFamily: 'inherit', fontSize: 'var(--text-base)' },
+            '& .MuiTableCell-root, & .MuiInputBase-root, & .MuiFormLabel-root, & .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': { fontFamily: 'inherit', fontSize: 'var(--text-sm)' },
             '& .MuiOutlinedInput-root': { bgcolor: 'white', borderRadius: '12px' },
             '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#127A63' },
             '& .MuiInputLabel-root.Mui-focused': { color: '#127A63' },
         }}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[#F2F5F4] p-5 sm:p-6">
-                <h3 className="text-2xl font-semibold">Individual predictions</h3>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[#F2F5F4] p-4">
+                <h3 className="text-lg font-semibold">Individual predictions</h3>
                 <p role="status" className="text-base text-gray-500">{rows.length.toLocaleString()} of {total.toLocaleString()} records match the filters</p>
             </div>
 
             <TableContainer sx={{ maxHeight: 560 }} tabIndex={0} role="region" aria-label="Individual predictions table">
                 <Table stickyHeader sx={{
                     minWidth: 860,
-                    '& .MuiTableCell-root': { borderColor: '#E3EBE7', p: 2 },
+                    '& .MuiTableCell-root': { borderColor: '#E3EBE7', px: 2, py: 1.5 },
                     '& .MuiTableCell-head': { bgcolor: '#EDF5F1', fontWeight: 600, whiteSpace: 'nowrap' },
                     '& .MuiTableSortLabel-root.Mui-active, & .MuiTableSortLabel-root.Mui-active .MuiTableSortLabel-icon': { color: '#127A63' },
                     '& .MuiTableRow-root:hover': { bgcolor: '#F0F8F4' },
@@ -76,6 +76,7 @@ export default function PredictionTable({ rows, total }: { rows: Analysis['resul
                                         onClick={() => sortBy(field)}>
                                         {field === 'score' ? 'Malicious score' : 'Confidence'}
                                     </TableSortLabel>
+                                    {field === 'score' && <span className="block font-normal">Flagged at {threshold * 100}% or higher</span>}
                                 </TableCell>
                             ))}
                             <TableCell>Ground truth</TableCell>
@@ -87,7 +88,7 @@ export default function PredictionTable({ rows, total }: { rows: Analysis['resul
                             <TableRow key={row.row}>
                                 <TableCell component="th" scope="row">
                                     <span className="block max-w-56 break-words font-medium">{row.sample_name}</span>
-                                    <span className="mt-1 block text-sm text-gray-400">Row {row.row.toLocaleString()}</span>
+                                    <span className="mt-1 block text-sm text-gray-600">Row {row.row.toLocaleString()}</span>
                                 </TableCell>
                                 <TableCell><Label label={row.label} /></TableCell>
                                 <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>{(row.score * 100).toFixed(4)}%</TableCell>
@@ -116,9 +117,6 @@ export default function PredictionTable({ rows, total }: { rows: Analysis['resul
                     '& .MuiTablePagination-actions button.Mui-disabled': { color: '#B5C4BD' },
                 }}
             />
-            <p className="border-t border-[#E3EBE7] px-5 py-4 text-sm leading-relaxed text-gray-500">
-                Score is the probability of malicious traffic. Confidence is the probability assigned to the predicted class.
-            </p>
         </Box>
     );
 }

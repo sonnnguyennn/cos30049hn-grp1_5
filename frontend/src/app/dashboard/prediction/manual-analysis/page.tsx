@@ -9,7 +9,7 @@ export default function Page() {
     const [error, setError] = useState("");
 
     return (
-        <main className='flex flex-col gap-5 xl:flex-row'>
+        <main className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]">
             <InputPrediction error={error} setResult={setResult} setError={setError} />
             <ManualResults result={result} />
         </main>

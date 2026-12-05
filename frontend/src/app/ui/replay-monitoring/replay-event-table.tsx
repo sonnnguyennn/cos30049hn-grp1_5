@@ -11,8 +11,8 @@ type ReplayEventTableProps = {
 
 export default function ReplayEventTable({ events, sessionEnded }: ReplayEventTableProps) {
   return (
-    <div className="mt-6 overflow-hidden rounded-3xl bg-[#F2F5F4]">
-      <div className="overflow-x-auto">
+    <div className="mt-4 min-w-0 overflow-hidden rounded-2xl bg-[#F2F5F4]">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable replay events">
         <table className="w-full min-w-[32rem] text-left text-sm">
           <caption className="px-4 py-3 text-left font-semibold">Replay events</caption>
           <thead className="bg-[#DDF1EA] text-[#0E5F4D]">
@@ -21,7 +21,7 @@ export default function ReplayEventTable({ events, sessionEnded }: ReplayEventTa
               <th scope="col" className="px-4 py-2.5">Pi sequence</th>
               <th scope="col" className="px-4 py-2.5">Prediction</th>
               <th scope="col" className="px-4 py-2.5">P(malicious)</th>
-              <th scope="col" className="px-4 py-2.5">Predicted at (UTC)</th>
+              <th scope="col" className="px-4 py-2.5">Replay time (UTC)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white">
@@ -30,7 +30,7 @@ export default function ReplayEventTable({ events, sessionEnded }: ReplayEventTa
                 <td className="px-4 py-2.5">{event.server_seq}</td>
                 <td className="px-4 py-2.5">{event.pi_seq}</td>
                 <td className="px-4 py-2.5">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${event.label === 'malicious'
+                  <span className={`rounded-full px-2.5 py-1 text-sm font-semibold ${event.label === 'malicious'
                     ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}>
                     {event.label}
                   </span>
@@ -39,8 +39,8 @@ export default function ReplayEventTable({ events, sessionEnded }: ReplayEventTa
                   {event.probability_malicious.toPrecision(7)}
                 </td>
                 <td className="px-4 py-2.5">
-                  <time dateTime={event.predicted_at} title={event.predicted_at}>
-                    {utcTime.format(new Date(event.predicted_at))}
+                  <time dateTime={event.received_at} title={`Pi prediction time: ${event.predicted_at}`}>
+                    {utcTime.format(new Date(event.received_at))}
                   </time>
                 </td>
               </tr>

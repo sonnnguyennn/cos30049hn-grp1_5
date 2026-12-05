@@ -18,6 +18,7 @@ SessionState = Literal["active", "stopped"]
 ConnectionState = Literal["connecting", "connected", "stale", "offline"]
 
 # Proposed limits (override in the backend config; frontend should read them from /live/limits).
+PACED_REPLAY_SIZE = 30
 MAX_EVENTS_PER_BATCH = 100
 MAX_HISTORY_PER_SESSION = 1000   # oldest events are dropped beyond this (FR-12 / NFR-11)
 STALE_AFTER_SECONDS = 15         # no heartbeat/event for this long -> "stale"
@@ -99,6 +100,12 @@ class EventPage(Strict):
     next_after_seq: int = Field(ge=0, description="Pass as after_seq next time; unchanged when no new events")
 
 
+class ReplayProgress(Strict):
+    state: Literal["preparing", "playing", "completed", "failed", "stopped"]
+    expected_events: int
+    error: str | None = None
+
+
 class SessionStatus(Strict):
     session: Session
     connection: ConnectionState
@@ -113,6 +120,7 @@ class SessionStatus(Strict):
     dropped_from_history: int
     gaps_detected: int
     history_limit: int = MAX_HISTORY_PER_SESSION
+    replay: ReplayProgress | None = None
 
 
 class ModelInfo(Strict):
@@ -141,6 +149,9 @@ class ApiError(Strict):
     code: Literal[
         "validation_error", "model_mismatch", "session_not_found",
         "session_stopped", "payload_too_large", "rate_limited",
+        "pi_address", "pi_busy", "pi_code_rejected", "pi_invalid_response",
+        "pi_not_connected", "pi_offline", "pi_request_failed",
+        "pi_validation_unavailable", "replay_managed",
     ]
     message: str
     detail: list[str] | None = None

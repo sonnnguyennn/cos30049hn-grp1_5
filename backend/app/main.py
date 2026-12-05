@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+import re
 from contextlib import asynccontextmanager
 
 import numpy as np
@@ -15,6 +17,7 @@ from .analysis_store import get_report, init_db, list_analyses, save_analysis
 from .analyze_csv import analyze_file, load_model
 from .live import register_live
 from .live_schemas import ModelInfo
+from .pi import router as pi_router
 from .predictor import N_FEATURES, THRESHOLD
 from .responses import AnalysisResponse
 from .upload_limits import MAX_UPLOAD_BYTES, UPLOAD_LIMIT_MESSAGE
@@ -27,13 +30,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="IoTGuard API", lifespan=lifespan)
 register_live(app)
+app.include_router(pi_router)
+
+local_web_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+configured_web_origin = os.environ.get("IOTGUARD_WEB_ORIGIN", "")
+if re.fullmatch(r"http://127\.0\.0\.1:300[0-9]", configured_web_origin):
+    local_web_origins.append(configured_web_origin)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=local_web_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

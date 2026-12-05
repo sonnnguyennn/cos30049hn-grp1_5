@@ -33,26 +33,26 @@ export default function PredictionFilters({ filters, setFilters, shown, total, o
     const update = (field: keyof Filters, value: string) => setFilters({ ...filters, [field]: value });
 
     return (
-        <Box component="section" className="flex flex-col gap-5 rounded-3xl bg-[#F2F5F4] p-5 sm:p-6" sx={{
+        <Box component="section" className="flex min-w-0 flex-col gap-3 rounded-2xl bg-[#F2F5F4] p-4" sx={{
             fontFamily: 'inherit', color: '#3D3D3D',
             '& .MuiInputBase-root, & .MuiFormLabel-root': { fontFamily: 'inherit', fontSize: 'var(--text-base)' },
             '& .MuiOutlinedInput-root': { bgcolor: 'white', borderRadius: '12px' },
             '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#127A63' },
             '& .MuiInputLabel-root.Mui-focused': { color: '#127A63' },
         }}>
-            <h3 className="text-2xl font-semibold">Filter records</h3>
+            <h3 className="text-lg font-semibold">Filter records</h3>
             <TextField
-                fullWidth label="Search samples" placeholder="Sample name or row number"
+                fullWidth size="small" label="Search samples" placeholder="Sample name or row number"
                 value={filters.query} onChange={(event) => update('query', event.target.value)}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
-                <TextField select label="Prediction" value={filters.prediction}
+            <div className="grid gap-3 sm:grid-cols-2">
+                <TextField select size="small" label="Prediction" value={filters.prediction}
                     onChange={(event) => update('prediction', event.target.value)}>
                     <MenuItem value="all" sx={menuItemSx}>All predictions</MenuItem>
                     <MenuItem value="benign" sx={menuItemSx}>Benign</MenuItem>
                     <MenuItem value="malicious" sx={menuItemSx}>Malicious</MenuItem>
                 </TextField>
-                <TextField select label="Ground-truth match" value={filters.match}
+                <TextField select size="small" label="Ground-truth match" value={filters.match}
                     onChange={(event) => update('match', event.target.value)}>
                     <MenuItem value="all" sx={menuItemSx}>All records</MenuItem>
                     <MenuItem value="correct" sx={menuItemSx}>Correct</MenuItem>

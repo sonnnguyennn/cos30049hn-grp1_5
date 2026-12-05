@@ -27,12 +27,14 @@ N_FEATURES = 115
 LABELS = ("benign", "malicious")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# Paths can be overridden so a packaged app does not depend on the author's layout.
+PACKAGED_MODEL = REPO_ROOT / "backend/model/model.json"
+PACKAGED_FREEZE = PACKAGED_MODEL.with_name("freeze.json")
+USE_PACKAGED_PATHS = PACKAGED_MODEL.is_file() or PACKAGED_FREEZE.is_file()
 FREEZE_PATH = Path(os.environ.get(
-    "IOTGUARD_FREEZE_PATH",
+    "IOTGUARD_FREEZE_PATH", PACKAGED_FREEZE if USE_PACKAGED_PATHS else
     REPO_ROOT / "ml/artifacts/manifests/primary_model_freeze_20261105.json"))
 MODEL_PATH = Path(os.environ.get(
-    "IOTGUARD_MODEL_PATH",
+    "IOTGUARD_MODEL_PATH", PACKAGED_MODEL if USE_PACKAGED_PATHS else
     REPO_ROOT / "ml/experiments/xgb_frac1_seed42_lr01/model.json"))
 
 

@@ -53,17 +53,19 @@ export default function Page() {
     }
 
     return (
-        <main className="flex min-w-0 flex-col gap-5">
-            <h1 className="text-4xl text-black">Recent Activities</h1>
-            <p className="text-xl text-gray-500">Saved analysis runs, newest first. Export any run as a complete JSON report.</p>
-            <Box className="min-w-0 overflow-hidden rounded-4xl bg-white" sx={{
-                '& .MuiTableCell-root, & .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiInputBase-root': { fontFamily: 'inherit', fontSize: 'var(--text-base)' },
+        <main className="flex min-w-0 flex-col gap-4">
+            <header>
+                <h1 className="text-3xl font-semibold text-gray-900">Recent Activities</h1>
+                <p className="mt-1 text-gray-600">Use Export JSON to download a saved run’s full report.</p>
+            </header>
+            <Box className="min-w-0 overflow-hidden rounded-3xl bg-white" sx={{
+                '& .MuiTableCell-root, & .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiInputBase-root': { fontFamily: 'inherit', fontSize: 'var(--text-sm)' },
             }}>
-                <div className="flex flex-wrap items-center justify-between gap-3 p-6 sm:p-8">
-                    <p role="status" className="text-xl text-[#3D3D3D]">{history.total.toLocaleString()} saved analyses</p>
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+                    <p role="status" className="text-lg font-semibold text-gray-800">{history.total.toLocaleString()} saved analyses</p>
                     <button type="button" disabled={loading}
                         onClick={() => { setLoading(true); setError(''); setExportError(''); setPage(0); setRefresh(refresh + 1); }}
-                        className="cursor-pointer rounded-full bg-[#DDF1EA] px-5 py-2 text-lg text-[#127A63] hover:bg-[#BFE5D7] disabled:cursor-wait disabled:opacity-50">
+                        className="cursor-pointer rounded-full bg-[#DDF1EA] px-4 py-2 text-sm font-medium text-[#127A63] hover:bg-[#BFE5D7] disabled:cursor-wait disabled:opacity-50">
                         {loading ? 'Loading…' : 'Refresh'}
                     </button>
                 </div>
@@ -72,7 +74,7 @@ export default function Page() {
                 <TableContainer sx={{ maxHeight: 650 }} tabIndex={0} role="region" aria-label="Saved analyses">
                     <Table stickyHeader sx={{
                         minWidth: 920,
-                        '& .MuiTableCell-root': { p: 2.5, borderColor: '#E3EBE7', color: '#3D3D3D' },
+                        '& .MuiTableCell-root': { px: 2, py: 1.5, borderColor: '#E3EBE7', color: '#3D3D3D' },
                         '& .MuiTableCell-head': { bgcolor: '#EDF5F1', fontWeight: 600, whiteSpace: 'nowrap' },
                         '& .MuiTableBody-root .MuiTableRow-root:hover': { bgcolor: '#F0F8F4' },
                     }}>

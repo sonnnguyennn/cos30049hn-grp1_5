@@ -1,57 +1,83 @@
-# Run Pi replay from the A3 ZIP
+# Set up Raspberry Pi for Replay and Benchmark
 
-The A3 submission ZIP includes the shared predictor, frozen model and three A2 `VALIDATION` rows. Each row has 115 features in the frozen order.
+Use a Raspberry Pi 4 with a 64-bit OS and Python 3.13 with `venv`. Keep the same IoTGuard ZIP on the laptop and Pi. The first installation requires internet access.
 
-## 1. Start the laptop and copy the session ID
+## First-time setup
 
-1. Extract the A3 ZIP on the laptop and the Pi. On the laptop, do the [Windows setup](../README.md#install-and-run-the-a3-submission-zip-on-windows). Set the backend's `--host` to the laptop's existing lab LAN or Tailscale IPv4 address so the Pi can reach it. Keep `--workers 1`. Set `NEXT_PUBLIC_API_URL` to that same backend URL before starting the frontend.
-2. In the browser, open **Prediction → Replay monitoring**, enter a replay name, click **Start replay** and click **Copy ID**. Leave this tab open while the Pi sends its predictions.
+1. Install Tailscale on the laptop and Pi using the [quickstart](#references). Sign both into the same Tailscale network (tailnet). If the tailnet restricts access, ask its administrator to allow the laptop to reach the Pi on TCP port 8765.
+2. Copy the same ZIP to the Pi and extract it into a new folder. To extract in a **Pi terminal**, replace the example paths below. If the command is unavailable on Raspberry Pi OS or Debian, install the `unzip` package.
 
-## 2. Send from the Pi
+   ```bash
+   unzip "$HOME/Downloads/IoTGuard_A3.zip" -d "$HOME/Downloads/IoTGuard A3"
+   ```
 
-On the Pi, open a bash terminal at the root of the extracted A3 ZIP. It contains `SOURCE_COMMIT.txt`, `scripts/` and `backend/`. These commands extract the bundled A2 examples and install their inference dependencies into a local Python environment.
+3. In the **Pi terminal**, open the folder containing `SOURCE_COMMIT.txt`. Run the remaining setup commands from this folder.
 
-```bash
-python3 -m zipfile -e IoTGuard_Primary_XGBoost_Handoff.zip a2-handoff
-python3 -m venv .pi-venv
-.pi-venv/bin/python -m pip install -r a2-handoff/requirements.txt
-```
+   ```bash
+   cd "$HOME/Downloads/IoTGuard A3"
+   ```
 
-In the same terminal, paste the laptop's backend URL and the ID copied from the browser into the first two lines. Keep the output directory for this run.
+4. Check the architecture. The Raspberry Pi 4 ARM64 setup reports `aarch64`.
 
-```bash
-url='http://LAPTOP_ADDRESS:8000'
-sid='PASTE_SESSION_ID_HERE'
-export IOTGUARD_MODEL_PATH="$PWD/backend/model/model.json"
-export IOTGUARD_FREEZE_PATH="$PWD/backend/model/freeze.json"
-run_dir="$(mktemp -d ./replay.XXXXXX)"
-set -o pipefail
-.pi-venv/bin/python scripts/pi_replay_sender.py \
-  --backend-url "$url" --session-id "$sid" \
-  --input a2-handoff/example_input.json \
-  --output "$run_dir/event_batch.json" 2>&1 | tee "$run_dir/replay.log"
-```
+   ```bash
+   uname -m
+   ```
 
-## 3. Check results and stop
+5. Check that Python 3.13 is available.
 
-The browser starts with **Waiting for predictions from the Pi**. After the send, **Received** should be 3 and the rows should be **benign → malicious → benign**, matching `a2-handoff/example_expected.json`. **Last Pi contact** shows when the backend last heard from the Pi. Click **Stop replay** in the session card when finished. **Replay stopped** appears in the card and the received results stay visible.
+   ```bash
+   python3 --version
+   ```
 
-## Extra checks
+6. Create the virtual environment. If `ensurepip` is unavailable, install the OS package for Python 3's `venv` module and retry.
 
-- Verify the bundled A2 ZIP with `sha256sum IoTGuard_Primary_XGBoost_Handoff.zip` on the Pi or `Get-FileHash -Algorithm SHA256 .\IoTGuard_Primary_XGBoost_Handoff.zip` on Windows. Expect `6ff11f67d25c75822b51936cfa22a7746b6a28ed7f2cc4de7b39cfee89ed6d77`. Inside it, `manifest.json` lists the file checksums and `example_lineage.json` identifies the VALIDATION source.
-- Before clicking **Stop replay**, use the commands below to inspect cursor reads and resend the original bytes. Use the `next_after_seq` from the first page. For the three A2 rows it is 2. The [live API contract](live-api-contract.md) gives the response fields.
-- Expect the resend to report zero accepted and three duplicates with **Received** still 3. After clicking **Stop replay**, the final command should return HTTP 409 with `session_stopped`. Save `replay.log`, the JSON responses and the browser screenshot with the same session ID.
+   ```bash
+   python3 -m venv backend/.venv
+   ```
 
-```bash
-events_url="$url/live/sessions/$sid/events"
-curl -fsS "$events_url?after_seq=0&limit=2" | tee "$run_dir/page-1.json"
-curl -fsS "$events_url?after_seq=2&limit=2" | tee "$run_dir/page-2.json"
-curl -fsS -H 'Content-Type: application/json' \
-  --data-binary "@$run_dir/event_batch.json" "$events_url" | tee "$run_dir/resend.json"
-curl -fsS "$url/live/sessions/$sid/status" | tee "$run_dir/status.json"
-# Click Stop replay in the browser, then run the next command.
-curl -sS -i -H 'Content-Type: application/json' \
-  --data-binary "@$run_dir/event_batch.json" "$events_url" | tee "$run_dir/after-stop.txt"
-```
+7. Install the CPU inference dependencies. Wait for pip to finish.
 
-Earlier evidence is available in the [local browser test receipt](pi-replay-local-result.json) and the [November 28 Pi network receipt](https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob/12ae4cec131d3583ffc10cad102cc237512a0ca9/docs/a3-pi-backend-network-result.json).
+   ```bash
+   backend/.venv/bin/python -m pip install --no-cache-dir -r backend/model/pi-requirements.txt
+   ```
+
+## Start or restart the Pi service
+
+Run steps 1 and 2 in the **Pi terminal** at the ZIP root.
+
+1. Get the Pi's Tailscale IPv4 address. If no address appears, sign the Pi into your tailnet.
+
+   ```bash
+   tailscale ip -4
+   ```
+
+2. Start the service. Replace `PI_TAILSCALE_IP` with the address above. The terminal prints the Pi address and pairing code. Keep this terminal open and press **Ctrl+C** here when you want to stop the service.
+
+   ```bash
+   backend/.venv/bin/python scripts/pi_service.py PI_TAILSCALE_IP
+   ```
+
+3. In a **Windows PowerShell window** in any directory, test TCP after starting the Pi service. Replace `PI_TAILSCALE_IP` with the same address. Expect `TcpTestSucceeded : True`.
+
+   ```powershell
+   Test-NetConnection -ComputerName PI_TAILSCALE_IP -Port 8765
+   ```
+
+4. On the **laptop**, open [the dashboard](http://127.0.0.1:3000/dashboard). Under **Prediction → Replay monitoring** or **Edge Benchmark**, choose **Connect Pi**, enter the address and code, and click **Pair device**. Look for **Pi connected**, **Model hash verified** and **Last checked**. Both pages share the pairing.
+
+| Symptom | Action |
+| --- | --- |
+| TCP test fails or the dashboard cannot reach the Pi | Check that the service is running, both devices are on the same tailnet, and its access rules and the Pi firewall allow TCP 8765. |
+| The Pi rejects the pairing code | A restart generates a fresh code. Enter the latest code in **Connect Pi**. |
+| The Pi is busy | Wait for the current operation to finish, then try again. |
+| Model hash differs or the 30-row Replay fixture is unavailable | Compare `SOURCE_COMMIT.txt` on both devices. Extract the same complete ZIP on each, then restart and pair again. |
+
+## Replay and Benchmark
+
+- In **Replay monitoring**, choose **Start replay**. The Pi classifies the [30 saved VALIDATION records](../backend/model/validation-30.json) once. The dashboard receives about one event per second and shows progress from **0/30** to **30/30** and **Completed**. **Replay time** is when the backend releases each prediction. Refreshing the tab restores the session while the backend is running. **Stop replay** freezes the count and keeps the rows already shown.
+- In **Edge Benchmark**, choose **Run benchmark**. Expect 1, 3 and 30 rows per call with the approved 30-row fixture. The timer includes input validation, DMatrix creation and XGBoost prediction on the Pi. Network transfer, model loading, warm-up and rendering take place outside the timed calls.
+- For the three-row smoke test, call `POST /pi/replay` in [Swagger](http://127.0.0.1:8000/docs) with `{"source_name":"smoke"}` and omit the `paced` query option. Use [replay-input.json](../backend/model/replay-input.json) and [replay-expected.json](../backend/model/replay-expected.json) to compare the three rows. While the smoke session is active, call `POST /pi/replay/{id}` with its session ID to request the batch from the Pi again. Expect `accepted: 0` and `duplicates: 3`. See the [Live API contract](live-api-contract.md) for cursor reads and error codes.
+
+## References
+
+[Tailscale quickstart](https://tailscale.com/docs/how-to/quickstart) · [Tailscale access rules](https://tailscale.com/docs/features/access-control) · [Standalone sender for API integration](../scripts/pi_replay_sender.py)

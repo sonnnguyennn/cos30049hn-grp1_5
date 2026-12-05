@@ -18,19 +18,19 @@ export default function RecentActivities() {
     }, []);
 
     return (
-        <Link href="/dashboard/recent-activities" className="flex min-w-0 w-full flex-col gap-5 rounded-4xl bg-white p-6 transition-colors hover:bg-[#F8FCFA] sm:p-10">
+        <Link href="/dashboard/recent-activities" className="flex min-w-0 w-full flex-col gap-3 rounded-3xl bg-white p-4 transition-colors hover:bg-[#F8FCFA] sm:p-5">
             <div className="flex items-center justify-between gap-3">
-                <p className="text-2xl text-black">Recent activities</p>
-                <span className="flex items-center gap-2 text-lg text-[#127A63]">View all <ArrowUpRight size={20} aria-hidden="true" /></span>
+                <h2 className="text-lg font-semibold text-gray-900">Recent activities</h2>
+                <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-[#127A63]">View all <ArrowUpRight size={16} aria-hidden="true" /></span>
             </div>
             {error ? <p role="alert" className="text-base text-red-700">{error}</p>
-                : runs === null ? <p className="text-lg text-gray-400">Loading recent analyses…</p>
-                : runs.length === 0 ? <p className="rounded-2xl bg-[#F2F5F4] p-5 text-lg text-gray-400">No analyses yet. Run a manual analysis to get started.</p>
+                : runs === null ? <p className="text-gray-600">Loading recent analyses…</p>
+                : runs.length === 0 ? <p className="rounded-xl bg-[#F2F5F4] p-3 text-gray-600">No analyses yet. Run a manual analysis to get started.</p>
                 : runs.map((run) => (
-                    <div key={run.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F2F5F4] p-5">
+                    <div key={run.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F2F5F4] p-3">
                         <div className="min-w-0">
-                            <p className="break-words text-xl text-[#3D3D3D]">{run.summary.file_name ?? 'Unnamed upload'}</p>
-                            <p className="mt-1 text-base text-gray-500">Run #{run.id} · {new Date(run.created_at).toLocaleString()}</p>
+                            <p className="break-words font-medium text-gray-800">{run.summary.file_name ?? 'Unnamed upload'}</p>
+                            <p className="mt-0.5 text-sm text-gray-600">Run #{run.id} · {new Date(run.created_at).toLocaleString()}</p>
                         </div>
                         <div className="text-base text-[#127A63]">
                             <p>{run.summary.rows.toLocaleString()} records</p>
