@@ -39,7 +39,7 @@ REQUIRED_RELEASE_FILES = {
     "frontend/package.json", "frontend/pnpm-lock.yaml",
     "backend/model/model.json", "backend/model/freeze.json", "backend/model/pi-requirements.txt",
     "backend/model/replay-input.json", "backend/model/replay-expected.json", "backend/model/validation-30.json",
-    "backend/examples/predict_input.csv", "backend/examples/predict_input.json", "SOURCE_COMMIT.txt",
+    "backend/examples/predict_input.csv", "backend/examples/predict_input.json",
 }
 
 
@@ -108,7 +108,6 @@ def release_entries(ref: str, handoff: Path, validation_30: Path) -> tuple[str, 
         "backend/model/replay-expected.json": replay_expected,
         "backend/model/pi-requirements.txt": requirements,
         "IoTGuard_Primary_XGBoost_Handoff.zip": handoff_bytes,
-        "SOURCE_COMMIT.txt": (commit + "\n").encode("ascii"),
     })
     fixture = validation_30.read_bytes()
     if sha256(fixture) != VALIDATION_30_SHA256:

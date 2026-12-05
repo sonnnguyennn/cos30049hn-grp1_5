@@ -5,7 +5,7 @@ IoTGuard uses a frozen N-BaIoT XGBoost model to classify saved network records a
 ## Run on Windows
 
 1. Install Python 3.12 with the Windows Python launcher, Node.js 24 or 25, and pnpm 11. See the installers in [References](#references). The first installation needs internet access.
-2. Extract the ZIP into a new folder. The ZIP root contains [SOURCE_COMMIT.txt](SOURCE_COMMIT.txt), `backend/` and `frontend/`.
+2. Extract the ZIP into a new folder. Open the folder that contains `README.md`, `backend/` and `frontend/`.
 3. Open two Windows PowerShell windows. In both, replace the example path with your ZIP root and run:
 
    ```powershell

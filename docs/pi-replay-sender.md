@@ -8,10 +8,10 @@ Use a Raspberry Pi 4 with a 64-bit OS and Python 3.13 with `venv`. Keep the same
 2. Copy the same ZIP to the Pi and extract it into a new folder. To extract in a **Pi terminal**, replace the example paths below. If the command is unavailable on Raspberry Pi OS or Debian, install the `unzip` package.
 
    ```bash
-   unzip "$HOME/Downloads/IoTGuard_A3.zip" -d "$HOME/Downloads/IoTGuard A3"
+   unzip "$HOME/Downloads/HN1_5 - Assignment 3 - Source Code.zip" -d "$HOME/Downloads/IoTGuard A3"
    ```
 
-3. In the **Pi terminal**, open the folder containing `SOURCE_COMMIT.txt`. Run the remaining setup commands from this folder.
+3. In the **Pi terminal**, open the extracted folder containing [`scripts/pi_service.py`](../scripts/pi_service.py). Run the remaining setup commands from this folder.
 
    ```bash
    cd "$HOME/Downloads/IoTGuard A3"
@@ -70,7 +70,7 @@ Run steps 1 and 2 in the **Pi terminal** at the ZIP root.
 | TCP test fails or the dashboard cannot reach the Pi | Check that the service is running, both devices are on the same tailnet, and its access rules and the Pi firewall allow TCP 8765. |
 | The Pi rejects the pairing code | A restart generates a fresh code. Enter the latest code in **Connect Pi**. |
 | The Pi is busy | Wait for the current operation to finish, then try again. |
-| Model hash differs or the 30-row Replay fixture is unavailable | Compare `SOURCE_COMMIT.txt` on both devices. Extract the same complete ZIP on each, then restart and pair again. |
+| Model hash differs or the 30-row Replay fixture is unavailable | Extract the same complete ZIP on the laptop and Pi. Restart the API and Pi service from those folders, then pair again. |
 
 ## Replay and Benchmark
 
