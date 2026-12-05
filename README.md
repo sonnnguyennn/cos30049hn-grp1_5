@@ -19,7 +19,11 @@ Install the backend into a new Python 3.12 environment. Keep this terminal open
 while the backend is serving requests. Run every command from the extracted root.
 
 ```powershell
+# Create the virtual environment: run ONE of these two lines
 py -3.12 -m venv .\backend\.venv
+python -m venv .\backend\.venv
+
+# Then run the rest
 $py = '.\backend\.venv\Scripts\python.exe'
 & $py -m pip install -e .\backend
 $env:IOTGUARD_MODEL_PATH = (Resolve-Path '.\backend\model\model.json').Path
@@ -51,6 +55,8 @@ To rebuild the package from Git, run the command below from the repository root
 and supply the verified A2 handoff ZIP and a new output path outside the checkout.
 
 ```powershell
+# Use whichever of these works on your machine:
+python .\scripts\build_a3_submission.py --ref HEAD --a2-handoff 'C:\path\IoTGuard_Primary_XGBoost_Handoff.zip' --output 'C:\path\IoTGuard_A3.zip'
 py -3.12 .\scripts\build_a3_submission.py --ref HEAD --a2-handoff 'C:\path\IoTGuard_Primary_XGBoost_Handoff.zip' --output 'C:\path\IoTGuard_A3.zip'
 ```
 
