@@ -7,7 +7,11 @@ The FastAPI service validates manual-analysis uploads, runs the frozen N-BaIoT m
 Use Python 3.12 or later. From `backend/` in PowerShell:
 
 ```powershell
-py -3.12 -m venv .venv
+# Create the virtual environment: run ONE of these two lines
+py -3.12 -m venv .\backend\.venv
+python -m venv .\backend\.venv
+
+# Then run the rest
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
