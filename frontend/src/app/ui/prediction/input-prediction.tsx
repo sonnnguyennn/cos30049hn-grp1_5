@@ -2,6 +2,7 @@
 
 import { useId, useState, type SubmitEvent } from "react";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import { API_URL } from "@/app/dashboard/api";
 import type { Analysis } from "./types";
 
 type Props = {
@@ -9,10 +10,6 @@ type Props = {
     setResult: (result: Analysis | null) => void;
     setError: (error: string) => void;
 }
-
-const API_URL = (
-    process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
-).replace(/\/$/, "");
 
 export default function InputPrediction({ error, setResult, setError }: Props) {
     const fileInputId = useId();

@@ -24,6 +24,7 @@ router = APIRouter(prefix="/pi", tags=["pi"])
 TAILSCALE = IPv4Network("100.64.0.0/10")
 PI_PORT = 8765
 MAX_REPLY_BYTES = 64 * 1024
+REPLAY_INTERVAL_SECONDS = 1
 
 
 class PairRequest(Strict):
@@ -155,7 +156,7 @@ def _play_validation(pair: Pair, session_id: str):
             raise LiveError(502, "pi_invalid_response", "The Pi returned unexpected VALIDATION events.")
         note_replay_contact(session_id)
         for event in payload.events:
-            sleep(1)
+            sleep(REPLAY_INTERVAL_SECONDS)
             ingest_events(session_id, payload.model_copy(update={"events": [event]}), paced_replay=True)
     except ValidationError:
         fail_replay(session_id, "The Pi returned invalid replay predictions.")

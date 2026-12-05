@@ -24,6 +24,9 @@ SESSION_PATH = re.compile(r"/v1/replay/(ses_[a-f0-9]{8})(/validation-30)?")
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "backend/model/replay-input.json"
 VALIDATION_30_SHA256 = "e73285bec9f22edbbe92154d7859c562508c50c366304d120780e64016aada34"
+BENCHMARK_ROUNDS = 3
+WARMUP_CALLS_PER_ROUND = 10
+TIMED_CALLS_PER_ROUND = 200
 
 
 def benchmark(predictor, short_rows, long_rows):
@@ -35,16 +38,19 @@ def benchmark(predictor, short_rows, long_rows):
     results = []
     for size, inputs in batches.items():
         times = []
-        for round_index in range(3):
-            for i in range(10):
-                predictor.predict(inputs[(round_index * 10 + i) % len(inputs)])
-            for i in range(200):
-                batch = inputs[(round_index * 200 + i) % len(inputs)]
+        for round_index in range(BENCHMARK_ROUNDS):
+            warmup_start = round_index * WARMUP_CALLS_PER_ROUND
+            timed_start = round_index * TIMED_CALLS_PER_ROUND
+            for i in range(WARMUP_CALLS_PER_ROUND):
+                predictor.predict(inputs[(warmup_start + i) % len(inputs)])
+            for i in range(TIMED_CALLS_PER_ROUND):
+                batch = inputs[(timed_start + i) % len(inputs)]
                 before = perf_counter_ns()
                 predictor.predict(batch)
                 times.append(perf_counter_ns() - before)
         p50, p95 = np.percentile(times, [50, 95], method="linear") / 1_000_000
-        results.append({"batch_size": size, "measured_calls": len(times), "warmup_calls": 30,
+        results.append({"batch_size": size, "measured_calls": len(times),
+                        "warmup_calls": BENCHMARK_ROUNDS * WARMUP_CALLS_PER_ROUND,
                         "p50_ms_per_call": float(p50), "p95_ms_per_call": float(p95),
                         "rows_per_second": size * len(times) * 1_000_000_000 / sum(times)})
     return {"started_at": started, "batches": results}

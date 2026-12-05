@@ -33,9 +33,9 @@ register_live(app)
 app.include_router(pi_router)
 
 local_web_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
-launcher_origin = os.environ.get("IOTGUARD_WEB_ORIGIN", "")
-if re.fullmatch(r"http://127\.0\.0\.1:300[0-9]", launcher_origin):
-    local_web_origins.append(launcher_origin)
+configured_web_origin = os.environ.get("IOTGUARD_WEB_ORIGIN", "")
+if re.fullmatch(r"http://127\.0\.0\.1:300[0-9]", configured_web_origin):
+    local_web_origins.append(configured_web_origin)
 
 app.add_middleware(
     CORSMiddleware,

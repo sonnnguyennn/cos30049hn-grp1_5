@@ -130,8 +130,8 @@ def _now() -> datetime:
 @dataclass
 class _SessionState:
     session: Session
-    events: list = field(default_factory=list)       # retained StoredEvent objects
-    seen_ids: set = field(default_factory=set)        # every event_id ever accepted
+    events: list[StoredEvent] = field(default_factory=list)
+    seen_ids: set[str] = field(default_factory=set)  # Retain IDs even after their events leave history.
     next_server_seq: int = 1
     last_pi_seq: int | None = None
     last_seen_at: datetime | None = None
