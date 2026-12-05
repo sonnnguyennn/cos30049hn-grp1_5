@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+import re
 from contextlib import asynccontextmanager
 
 import numpy as np
@@ -28,12 +30,14 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="IoTGuard API", lifespan=lifespan)
 register_live(app)
 
+local_web_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+launcher_origin = os.environ.get("IOTGUARD_WEB_ORIGIN", "")
+if re.fullmatch(r"http://127\.0\.0\.1:300[0-9]", launcher_origin):
+    local_web_origins.append(launcher_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=local_web_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
