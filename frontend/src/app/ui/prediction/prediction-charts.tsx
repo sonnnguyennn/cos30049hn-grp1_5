@@ -76,11 +76,16 @@ function buildCharts(rows: Rows, threshold: number) {
         data: {
             labels: bins.map((bin) => bin.range),
             datasets: [
-                { label: 'Benign', data: bins.map((bin) => bin.benign), backgroundColor: colors.benign },
-                { label: 'Malicious', data: bins.map((bin) => bin.malicious), backgroundColor: colors.malicious },
+                { label: 'Benign', data: bins.map((bin) => bin.benign || null), backgroundColor: colors.benign },
+                { label: 'Malicious', data: bins.map((bin) => bin.malicious || null), backgroundColor: colors.malicious },
             ],
         },
-        options: { ...base, interaction: { mode: 'index' }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } } },
+        options: {
+            ...base,
+            interaction: { mode: 'index' },
+            datasets: { bar: { minBarLength: 4, categoryPercentage: 1, barPercentage: 0.95 } },
+            scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } },
+        },
     };
 
     const byRow: ChartConfiguration = {
