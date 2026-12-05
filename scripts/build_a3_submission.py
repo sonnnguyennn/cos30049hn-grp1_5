@@ -21,6 +21,7 @@ GITHUB_SOURCE = "https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob"
 MARKDOWN_LINK = re.compile(r"(\]\()([^()\s]+)(\))")
 SOURCE_PATHS = (
     "README.md",
+    "Start IoTGuard.cmd",
     "backend",
     "frontend",
     "docs/analysis-response.md",
@@ -30,6 +31,7 @@ SOURCE_PATHS = (
     "docs/pi-replay-sender.md",
     "docs/pi-replay-local-result.json",
     "scripts/pi_replay_sender.py",
+    "scripts/start_windows.py",
     "scripts/build_a3_submission.py",
 )
 
