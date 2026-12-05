@@ -10,7 +10,7 @@ import posixpath
 import re
 import subprocess
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,12 +31,18 @@ SOURCE_PATHS = (
     "docs/csv-upload-api-guide.md",
     "docs/live-api-contract.md",
     "docs/pi-replay-sender.md",
-    "docs/pi-replay-local-result.json",
     "scripts/pi_replay_sender.py",
     "scripts/pi_service.py",
     "scripts/start_windows.py",
-    "scripts/build_a3_submission.py",
 )
+REQUIRED_RELEASE_FILES = {
+    "Start IoTGuard.cmd", "start-pi.sh", "scripts/start_windows.py", "scripts/pi_service.py",
+    "scripts/pi_replay_sender.py", "backend/app/predictor.py", "backend/pyproject.toml",
+    "frontend/package.json", "frontend/pnpm-lock.yaml",
+    "backend/model/model.json", "backend/model/freeze.json", "backend/model/pi-requirements.txt",
+    "backend/model/replay-input.json", "backend/model/replay-expected.json",
+    "backend/examples/predict_input.csv", "backend/examples/predict_input.json", "SOURCE_COMMIT.txt",
+}
 
 
 def git(*args: str) -> bytes:
@@ -55,9 +61,11 @@ def portable_links(commit: str, entries: dict[str, bytes]) -> None:
         if not link.path or link.scheme or link.netloc:
             return match[0]
         parent = posixpath.dirname(name)
-        target = posixpath.normpath(posixpath.join(parent, link.path))
+        target = posixpath.normpath(posixpath.join(parent, unquote(link.path)))
         if target in entries:
             return match[0]
+        if name == "README.md" or target in REQUIRED_RELEASE_FILES:
+            raise ValueError(f"Required ZIP link is missing in {name}: {match[2]}")
         if target == FREEZE_SOURCE:
             destination = posixpath.relpath("backend/model/freeze.json", parent or ".")
         elif target in source_files:
@@ -110,6 +118,8 @@ def release_entries(ref: str, handoff: Path, validation_30: Path | None = None) 
         if sha256(fixture) != VALIDATION_30_SHA256:
             raise ValueError("The 30-row fixture does not match the approved VALIDATION export")
         entries["backend/model/validation-30.json"] = fixture
+    if missing := REQUIRED_RELEASE_FILES - entries.keys():
+        raise ValueError(f"Required ZIP files are missing: {', '.join(sorted(missing))}")
     portable_links(commit, entries)
     return commit, entries
 

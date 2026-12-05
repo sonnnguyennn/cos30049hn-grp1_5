@@ -1,90 +1,8 @@
-# IoTGuard: install, run and call the API
+# IoTGuard API reference
 
-This guide covers installing and running the backend and frontend, and calling the
-API with CSV/JSON uploads and live (Raspberry Pi) predictions. Every example below
-uses files that ship in `backend/examples/`.
+Use the [submission README](../README.md#1-start-on-windows) to install and run IoTGuard. Open `/docs` on the API address printed by the Windows launcher. The command examples use port 8000. Substitute the printed API address when the launcher chooses another port.
 
-Commands assume Windows PowerShell and the repository root as the working folder
-(the folder that contains `backend/`, `frontend/` and `ml/`). Replace `py -3.12` with
-`python3.12` on Linux or macOS.
-
-## 1. Install and run the backend
-
-Requires Python 3.12 or later.
-
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Leave this terminal open. When it prints "Application startup complete", open the
-interactive API documentation at <http://127.0.0.1:8000/docs>.
-
-Check that the model loaded:
-
-```powershell
-curl.exe http://127.0.0.1:8000/model/info
-```
-
-You should see `model_id` `xgb_frac1_seed42_lr01`, 115 features and the SHA-256
-`cb090afa6ad4c3618e20d7c5d635e89aa2d122667ea00835a0acc2f75a4455e6`.
-
-### Where the model files go
-
-The backend loads two files and refuses to start predicting if they are missing or
-do not match each other:
-
-| File | Default location |
-| --- | --- |
-| Model | `ml/experiments/xgb_frac1_seed42_lr01/model.json` |
-| Freeze manifest (feature order, threshold, expected SHA-256) | `ml/artifacts/manifests/primary_model_freeze_20261105.json` |
-
-If you keep them elsewhere, set these variables before starting the server:
-
-```powershell
-$env:IOTGUARD_MODEL_PATH  = "C:\path\to\model.json"
-$env:IOTGUARD_FREEZE_PATH = "C:\path\to\primary_model_freeze_20261105.json"
-```
-
-If the model file is missing, unreadable or its SHA-256 differs from the manifest,
-`/predict`, `/model/info`, session creation, event ingestion and heartbeat requests
-answer **503** ("The prediction model is unavailable; contact the operator").
-
-### Settings
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `IOTGUARD_MAX_UPLOAD_MB` | 100 | Largest accepted upload, in MiB |
-| `IOTGUARD_MAX_ANALYSIS_ROWS` | 100000 | Most data rows per upload |
-
-Set them before starting the server. CORS allows the frontend on
-`http://localhost:3000` and `http://127.0.0.1:3000` only.
-
-### Run the tests
-
-From the repository root:
-
-```powershell
-.\backend\.venv\Scripts\python.exe -m pytest backend/tests -q
-```
-
-## 2. Install and run the frontend
-
-Use Node.js 20.9 or later and a compatible pnpm version. From the repository root:
-
-```powershell
-cd frontend
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Open <http://localhost:3000/dashboard>. The frontend calls the backend at
-`http://127.0.0.1:8000`. To use another address, set `NEXT_PUBLIC_API_URL` in
-`frontend/.env.local` and restart `pnpm dev`. See the [frontend guide](../frontend/README.md).
-
-## 3. Manual Analysis: upload a CSV or JSON file
+## Manual Analysis uploads
 
 `POST /predict` takes one file in a form field named `file`. The file must be `.csv`
 or `.json`, UTF-8, at most 100 MiB and 100,000 rows.
@@ -173,11 +91,10 @@ curl.exe -i -F "file=@README.md" http://127.0.0.1:8000/predict
 Saved copies: `backend/examples/predict_error_400.json` and
 `backend/examples/predict_error_503.json`.
 
-## 4. Live monitoring: predictions sent from the Raspberry Pi
+## Live session API
 
-In live mode the Pi predicts locally and sends the label and probability. The backend
-stores them and does **not** predict again. Manual Analysis keeps working when the Pi
-is offline.
+The paired Pi predicts locally and the laptop backend stores the returned events.
+Manual Analysis works independently. The requests below exercise the direct live session API.
 
 | Step | Who | Call |
 | --- | --- | --- |
@@ -232,9 +149,6 @@ Rules the Pi must follow:
   calculated only from events that carry ground truth.
 - Sessions and event history are kept in memory. Run one backend worker. A restart
   or development reload clears the sessions, so the frontend must create a new one.
-- The `127.0.0.1` address in these examples works on the laptop running the server.
-  A Pi needs a backend address reachable from the Pi, such as the laptop's Tailscale
-  address, with the server listening on that interface.
 
 **Live errors** use `{"code": "...", "message": "...", "detail": [...]}`:
 
@@ -251,9 +165,9 @@ Session creation, event ingestion and heartbeat requests also return a plain 503
 
 The [verified Pi predictor handoff](https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob/c03e7b733c4de63322709b3a8ffb5390cc067a5e/docs/a3-pi-predictor-handoff.md)
 covers standalone predictions from pre-extracted feature rows. The [Pi replay runbook](pi-replay-sender.md)
-shows how to send those predictions into a session created in Replay monitoring or Swagger.
+covers the paired Replay flow and duplicate checks.
 
-## 5. All endpoints
+## Endpoints
 
 | Method and path | Purpose |
 | --- | --- |
@@ -266,19 +180,14 @@ shows how to send those predictions into a session created in Replay monitoring 
 | `POST /live/sessions/{id}/heartbeat` | Pi keep-alive |
 | `GET /live/sessions/{id}/events` | Poll new events with `after_seq` |
 | `GET /live/sessions/{id}/status` | Connection state and counters |
+| `POST /pi/connect` | Check and pair a Pi over Tailscale |
+| `GET /pi/status` | Check the paired device and its model hash |
+| `POST /pi/replay` | Start a session and collect the Pi's bundled predictions |
+| `POST /pi/replay/{id}` | Resend the batch into an active session |
+| `POST /pi/benchmark` | Measure inference on the paired Pi |
 | `POST /files/inspect` | Check an upload and return its metadata |
 | `GET /analyses` | List saved analysis summaries with `limit` and `offset` |
 | `GET /analyses/{id}/report` | Download a saved JSON report |
 
-The full request and response schemas are in the interactive documentation at
-<http://127.0.0.1:8000/docs>. Design details for the live API are in
+The full schemas are in `/docs` on the printed API address. Design details for the live API are in
 the [live API contract](live-api-contract.md).
-
-## 6. Troubleshooting
-
-| Symptom | Fix |
-| --- | --- |
-| `503 ... model is unavailable` | Check the two model paths above and that the model file is the one with the SHA-256 shown in `/model/info`. |
-| `ModuleNotFoundError: No module named 'backend'` when running tests | Run pytest from the repository root, not from `backend/`. |
-| Browser shows a CORS error | Open the site at `localhost:3000` or `127.0.0.1:3000`; other origins are not allowed. |
-| Port 8000 already in use | Stop the other server, or start uvicorn with another `--port` and set `NEXT_PUBLIC_API_URL` to match. |

@@ -1,75 +1,38 @@
-# IoTGuard
+# IoTGuard A3
 
-IoTGuard classifies IoT traffic from structured features. N-BaIoT is the primary dataset. Bot-IoT supports separate experiments.
+IoTGuard classifies 115-feature IoT records as benign or malicious using the frozen N-BaIoT XGBoost model. The submission contains the model, sample files and launchers for Windows and Raspberry Pi.
 
-| Area | Start here |
-| --- | --- |
-| FastAPI service | [Backend setup](backend/README.md) |
-| Next.js dashboard | [Frontend setup](frontend/README.md) |
-| Model, datasets and experiments | [ML setup](ml/README.md) and [current status](ml/docs/current-status.md) |
-| Cross-component changes | [Repository layout](docs/repository-layout.md) and [Git tracking policy](docs/git-tracking.md) |
+## 1. Start on Windows
 
-## Install and run the A3 submission ZIP on Windows
+You need Python 3.12 or newer, Node.js 20.9 or newer, and pnpm. The tested Windows setup used Python 3.12, Node.js 25.1 and pnpm 11.25. The first launch needs internet access to download dependencies.
 
-Extract the ZIP into an empty directory. Open PowerShell at the root containing
-`SOURCE_COMMIT.txt`, `backend/` and `frontend/`. The frozen model and manifest
-are packaged as `backend/model/model.json` and `backend/model/freeze.json`.
+1. Extract the ZIP into an empty folder. Open the folder containing [SOURCE_COMMIT.txt](SOURCE_COMMIT.txt), `backend/` and `frontend/`.
+2. Double-click [Start IoTGuard.cmd](Start%20IoTGuard.cmd) in File Explorer. Keep its window open. The launcher installs dependencies, loads the [model](backend/model/model.json) and [freeze manifest](backend/model/freeze.json), and opens the dashboard when both services are ready. It prints the web and API addresses it selected.
+3. Open **Prediction → Manual analysis**. Upload the [CSV sample](backend/examples/predict_input.csv) and click **Run analysis**. Repeat with the [JSON sample](backend/examples/predict_input.json). Both should show 3 records, 115 features, 2 benign and 1 malicious.
 
-Install the backend into a new Python 3.12 environment. Keep this terminal open
-while the backend is serving requests. Run every command from the extracted root.
+Press Ctrl+C in the launcher window to stop IoTGuard. Open the same launcher to start it again.
 
-```powershell
-# Create the virtual environment: run ONE of these two lines
-py -3.12 -m venv .\backend\.venv
-python -m venv .\backend\.venv
+## 2. Connect the Pi
 
-# Then run the rest
-$py = '.\backend\.venv\Scripts\python.exe'
-& $py -m pip install -e .\backend
-$env:IOTGUARD_MODEL_PATH = (Resolve-Path '.\backend\model\model.json').Path
-$env:IOTGUARD_FREEZE_PATH = (Resolve-Path '.\backend\model\freeze.json').Path
-& $py -B -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
+The laptop and Pi need to be signed into the existing Tailscale network. The Pi needs Python 3.11 or newer with the `venv` module. The first Pi launch needs internet access to install the CPU inference libraries.
+
+1. Copy and extract the same A3 ZIP on the Pi. Open a terminal in the extracted folder containing [start-pi.sh](start-pi.sh).
+2. Run the command below and leave its terminal open. The service loads the model in the ZIP and prints its Tailscale address and a pairing code.
+
+```bash
+bash start-pi.sh
 ```
 
-Open [model info](http://127.0.0.1:8000/model/info) and check the model SHA-256 and
-115 features. From a separate PowerShell at the extracted root, upload the sample
-and check that the response reports 3 rows, 2 benign and 1 malicious.
+3. In the laptop dashboard, open **Prediction → Replay monitoring** or **Edge Benchmark**. Click **Connect Pi**, enter the printed **Pi Tailscale IPv4** and **Pairing code**, and click **Pair device**. The card shows the Pi name and **Model hash verified**. Both pages use this pairing. The browser and laptop backend stay on loopback.
+4. If the Pi service restarts, use the new code printed by its terminal. If a request fails, check that the Pi service and Tailscale are running on both devices. The laptop connects to TCP port 8765 on the Pi's Tailscale address.
 
-```powershell
-curl.exe --fail-with-body -F "file=@backend/examples/predict_input.csv" http://127.0.0.1:8000/predict
-cd frontend
-pnpm install --frozen-lockfile
-$env:NEXT_PUBLIC_API_URL = 'http://127.0.0.1:8000'
-pnpm dev --hostname localhost --port 3000
-```
+## 3. Replay and benchmark
 
-Open [Manual Analysis](http://localhost:3000/dashboard/prediction/manual-analysis).
-For Replay from a physical Pi, run the backend with one worker bound to the
-laptop's lab LAN or Tailscale IPv4 address. Set the frontend's
-`NEXT_PUBLIC_API_URL` to that same backend URL before starting or building it.
-Start a replay session in the browser, copy its ID and follow the
-[Pi runbook](docs/pi-replay-sender.md). The A2 inference ZIP at the extracted root
-contains the three VALIDATION vectors and their expected predictions.
+- **Replay monitoring** · Click **Start replay**. IoTGuard creates a session and asks the Pi to predict the [three bundled VALIDATION rows](backend/model/replay-input.json). Expect **benign → malicious → benign**, and compare the scores with the [reference predictions](backend/model/replay-expected.json). **Resend batch** should raise Duplicates to 3 and leave Received at 3. Click **Stop replay** to freeze the session and keep its results visible.
+- **Edge Benchmark** · Click **Run benchmark**. The table shows the Pi device, run time, batch sizes, call counts, p50/p95 in milliseconds per call and throughput in rows per second. It runs 600 timed calls and 30 warm-up calls per batch size. Batch sizes 1 and 3 use the bundled Replay rows. Batch size 30 appears when the Pi has the exact approved 30-row fixture. Timings cover the Pi predictor, input checks and DMatrix creation.
 
-To rebuild the package from Git, run the command below from the repository root
-and supply the verified A2 handoff ZIP and a new output path outside the checkout.
+## Reference
 
-```powershell
-# Use whichever of these works on your machine:
-python .\scripts\build_a3_submission.py --ref HEAD --a2-handoff 'C:\path\IoTGuard_Primary_XGBoost_Handoff.zip' --output 'C:\path\IoTGuard_A3.zip'
-py -3.12 .\scripts\build_a3_submission.py --ref HEAD --a2-handoff 'C:\path\IoTGuard_Primary_XGBoost_Handoff.zip' --output 'C:\path\IoTGuard_A3.zip'
-```
+[Backend](backend/README.md) · [Frontend](frontend/README.md) · [API](docs/api-and-install-guide.md) · [Upload formats](docs/csv-upload-api-guide.md) · [Replay protocol](docs/pi-replay-sender.md)
 
-## Run the application
-
-Start the backend and frontend in separate terminals, then open the [dashboard](http://localhost:3000/dashboard). The frontend calls the backend at `http://127.0.0.1:8000` by default.
-
-Manual Analysis uploads a CSV or JSON file to `POST /predict`. It requires 115 pre-extracted features in the frozen order. Use the [upload guide](docs/csv-upload-api-guide.md) for a quick check and the [response contract](docs/analysis-response.md) for report fields.
-
-Each successful upload saves an analysis summary and full JSON report. Recent Activities lists saved runs and lets you export their reports. The dashboard shows the two latest analyses.
-
-Open **Prediction → Replay monitoring** to start a session for Pi predictions. The [Pi replay runbook](docs/pi-replay-sender.md) covers the sender, repeat delivery and verification. The [live monitoring contract](docs/live-api-contract.md) defines the API and retry rules.
-
-The release package also contains `IoTGuard_Primary_XGBoost_Handoff.zip` (SHA-256 `6ff11f67d25c75822b51936cfa22a7746b6a28ed7f2cc4de7b39cfee89ed6d77`), which holds the three validated input rows the Pi sender replays. `SOURCE_COMMIT.txt` records the full Git commit the package was built from.
-
-The [A2 classifier handoff](ml/docs/handoffs/A2_CLASSIFIER_EVALUATION.md) records the accepted model and evaluation.
+To rebuild from the Git checkout, run `python scripts/build_a3_submission.py --help`. The builder requires the signed-off A2 handoff archive. Use `--validation-30` with the approved `sample_input.json` to include the 30-row benchmark.
