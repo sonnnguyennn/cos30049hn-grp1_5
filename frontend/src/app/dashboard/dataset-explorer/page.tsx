@@ -40,19 +40,9 @@ export default function Page() {
     return (
         <main className="@container grid min-w-0 grid-cols-1 gap-4">
             <header className="flex min-w-0 flex-col gap-3 @min-[56rem]:flex-row @min-[56rem]:items-start @min-[56rem]:justify-between">
-              <div className='min-w-0'>
-                <h1 className="text-3xl font-semibold text-gray-900">Dataset Explorer</h1>
-                <p className="mt-1 text-gray-600">Explore record counts, class balance and data quality.</p>
-              </div>
+              <h1 className="text-3xl font-semibold text-gray-900">Dataset Explorer</h1>
               <DatasetSwitch currentDataset={currentDataset} setDataset={setDataset} />
             </header>
-
-            {currentDataset === 2 && (
-                <section aria-labelledby="bot-iot-demo" className="rounded-2xl border border-[#BFE5D7] bg-[#F0F8F4] p-4">
-                    <h2 id="bot-iot-demo" className="text-lg font-semibold text-gray-900">Bot-IoT demo data</h2>
-                    <p className="mt-1 text-gray-700">The summary and class balance use an illustrative set of 24,000 records with 6,000 benign and 18,000 malicious. The device chart uses separate synthetic counts for D1–D7.</p>
-                </section>
-            )}
 
             <RecordsFeaturesClasses currentDataset={currentDataset} data={datasetSummaries} />
 

@@ -56,7 +56,7 @@ export default function Page() {
         <main className="flex min-w-0 flex-col gap-4">
             <header>
                 <h1 className="text-3xl font-semibold text-gray-900">Recent Activities</h1>
-                <p className="mt-1 text-gray-600">Saved analysis runs, newest first. Export any run as a complete JSON report.</p>
+                <p className="mt-1 text-gray-600">Use Export JSON to download a saved run’s full report.</p>
             </header>
             <Box className="min-w-0 overflow-hidden rounded-3xl bg-white" sx={{
                 '& .MuiTableCell-root, & .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiInputBase-root': { fontFamily: 'inherit', fontSize: 'var(--text-sm)' },

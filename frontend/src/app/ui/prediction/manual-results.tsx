@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import PredictionCharts from './prediction-charts';
 import PredictionFilters, { applyFilters, emptyFilters, isFiltered } from './prediction-filters';
 import PredictionTable from './prediction-table';
@@ -29,8 +29,6 @@ function AnalysisResults({ result }: { result: Analysis }) {
     const rows = useMemo(() => applyFilters(result.results, filters), [result.results, filters]);
 
     const { summary, runtime } = result;
-    const hasMalicious = summary.malicious > 0;
-    const StatusIcon = hasMalicious ? ShieldAlert : ShieldCheck;
     const detailGroups = [
         {
             title: 'File & processing',
@@ -65,27 +63,23 @@ function AnalysisResults({ result }: { result: Analysis }) {
 
     return (
         <section className="flex min-w-0 w-full flex-col gap-4 rounded-3xl bg-white p-4 text-gray-700 sm:p-5">
-            <div className="flex items-center gap-3">
-                <div className={`grid size-12 shrink-0 place-items-center rounded-xl ${hasMalicious ? 'bg-red-50 text-red-700' : 'bg-[#DDF1EA] text-[#127A63]'}`}>
-                    <StatusIcon size={25} aria-hidden="true" />
-                </div>
-                <div>
-                    <h2 className="text-xl font-semibold text-gray-900">Results</h2>
-                    <p>{hasMalicious ? 'Malicious traffic detected' : 'All records classified as benign'}</p>
-                </div>
-            </div>
+            <header>
+                <h2 className="text-xl font-semibold text-gray-900">Results</h2>
+                <p className="mt-1">{summary.malicious.toLocaleString()} of {summary.rows.toLocaleString()} records flagged by the model.</p>
+            </header>
 
             <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#F2F5F4] p-3 sm:p-4 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-gray-900 [&_dt]:text-sm">
                 <div><dt>Records / features</dt><dd>{summary.rows.toLocaleString()} / {summary.features}</dd></div>
                 <div><dt>Benign / malicious</dt><dd>{summary.benign.toLocaleString()} / {summary.malicious.toLocaleString()}</dd></div>
-                <div><dt>Mean confidence</dt><dd>{(summary.mean_confidence * 100).toFixed(2)}%</dd></div>
+                <div>
+                    <dt>Mean confidence</dt>
+                    <dd>
+                        {(summary.mean_confidence * 100).toFixed(2)}%
+                        <span className="block text-sm font-normal text-gray-700">Average probability of the assigned labels.</span>
+                    </dd>
+                </div>
                 <div><dt>Malicious records</dt><dd>{(summary.malicious_rate * 100).toFixed(2)}%</dd></div>
             </dl>
-
-            <section className="rounded-2xl bg-[#F0F8F4] p-4">
-                <h3 className="text-lg font-semibold text-gray-900">How to read the results</h3>
-                <p className="mt-1">Each score is the model’s estimate that a record is malicious. Scores of {summary.threshold.toFixed(2)} or higher are classified as malicious. Mean confidence is the average confidence in the assigned labels.</p>
-            </section>
 
             <button type="button" onClick={() => downloadAnalysis(result)} title="Download full analysis as JSON" className="min-h-10 w-fit cursor-pointer rounded-full bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800">Export full report (JSON, all {summary.rows.toLocaleString()} rows)</button>
 
@@ -127,7 +121,7 @@ function AnalysisResults({ result }: { result: Analysis }) {
                     </dl>
                 </details>
                 <p className="text-base text-gray-500">Agreement covers only records with ground-truth labels supplied in the upload.</p>
-                <PredictionTable key={JSON.stringify(filters)} rows={rows} total={result.results.length} />
+                <PredictionTable key={JSON.stringify(filters)} rows={rows} total={result.results.length} threshold={summary.threshold} />
             </div>
         </section>
     );

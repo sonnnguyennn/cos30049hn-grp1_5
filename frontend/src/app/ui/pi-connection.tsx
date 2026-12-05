@@ -21,7 +21,7 @@ export default function PiConnection({ onDeviceChange }: { onDeviceChange: (pi: 
   const [showForm, setShowForm] = useState(false);
   const [checking, setChecking] = useState<'status' | 'pair' | null>('status');
   const { device = null, checkedAt, error } = connection ?? {};
-  const connected = Boolean(device && !checking);
+  const connected = device !== null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,7 +58,7 @@ export default function PiConnection({ onDeviceChange }: { onDeviceChange: (pi: 
         <div className="min-w-0">
           <p role="status" className={`flex items-center gap-2 text-lg font-semibold ${connected ? 'text-[#0E5F4D]' : 'text-gray-900'}`}>
             {connected && <Check className="shrink-0" size={20} aria-hidden="true" />}
-            {checking === 'pair' ? 'Pairing Pi…' : checking ? 'Checking Pi…' : connected ? 'Pi connected' : error ? 'Pi unavailable' : 'Connect a Raspberry Pi'}
+            {connected ? 'Pi connected' : checking === 'pair' ? 'Pairing Pi…' : checking ? 'Checking Pi…' : error ? 'Pi unavailable' : 'Connect a Raspberry Pi'}
           </p>
           {connected && device && (
             <p className="mt-1 break-words text-gray-700" title={device.model_sha256}>
@@ -73,7 +73,11 @@ export default function PiConnection({ onDeviceChange }: { onDeviceChange: (pi: 
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {(device || error) && <button type="button" className={secondaryReplayButton} disabled={!!checking} onClick={() => void update()}>Check Pi</button>}
+          {(device || error) && (
+            <button type="button" className={secondaryReplayButton} disabled={!!checking} onClick={() => void update()}>
+              {checking === 'status' ? 'Checking Pi…' : 'Check Pi'}
+            </button>
+          )}
           <button type="button" className={primaryReplayButton} disabled={!!checking} aria-expanded={showForm} onClick={() => setShowForm(!showForm)}>
             {device ? 'Change Pi' : 'Connect Pi'}
           </button>

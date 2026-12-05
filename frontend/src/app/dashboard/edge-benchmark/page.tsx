@@ -8,9 +8,9 @@ import { primaryReplayButton, replayErrorMessage } from '@/app/ui/replay-monitor
 const milliseconds = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const throughput = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const metricDescriptions = [
-  ['Batch size', 'Number of records processed in one call.'],
-  ['Median time (p50)', 'The middle call time, in milliseconds per call.'],
-  ['95th percentile (p95)', '95% of timed calls finish within this time, in milliseconds per call.'],
+  ['Rows per call', 'Records processed together in each timed call.'],
+  ['Median (ms)', 'The middle call time, also called p50.'],
+  ['p95 (ms)', '95% of timed calls finish within this time.'],
   ['Rows/s', 'Records processed per second of timed Pi work.'],
 ];
 
@@ -38,10 +38,9 @@ export default function EdgeBenchmarkPage() {
       <section className="min-w-0 rounded-3xl bg-white p-4 sm:p-5">
         <h1 className="text-3xl font-semibold">Edge Benchmark</h1>
         <PiConnection onDeviceChange={setDevice} />
-        <section aria-labelledby="benchmark-guide" className="mt-4 rounded-2xl bg-[#F0F8F4] p-4">
-          <h2 id="benchmark-guide" className="text-lg font-semibold">What this benchmark measures</h2>
-          <p className="mt-1 text-gray-700">
-            Measure how long the connected Raspberry Pi takes to process a batch of saved network records. The timer covers validation, DMatrix creation and prediction on the Pi. Network transfer, model loading, warm-up calls and dashboard updates take place outside the timed calls.
+        <section aria-label="Run the benchmark" className="mt-4">
+          <p className="max-w-3xl text-gray-700">
+            The timer measures how long the Pi takes to check and prepare the input and run the model. The measurement excludes network transfer, model loading, warm-up calls and dashboard updates.
           </p>
           <p className="mt-2 text-gray-700">Each batch size uses 30 warm-up calls and 600 timed calls.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -50,17 +49,7 @@ export default function EdgeBenchmarkPage() {
             </button>
             {running && <span role="status" className="text-sm text-gray-700">Measuring inference on the Pi.</span>}
           </div>
-          {error && <p role="alert" className="mt-3 text-rose-800">
-            {error} Use {device ? 'Change Pi' : 'Connect Pi'} to pair with the current code.
-          </p>}
-          <dl className="mt-4 grid gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
-            {metricDescriptions.map(([label, description]) => (
-              <div key={label} className="rounded-xl border border-[#D4E8E0] bg-white p-3">
-                <dt className="font-semibold">{label}</dt>
-                <dd className="mt-1 text-gray-700">{description}</dd>
-              </div>
-            ))}
-          </dl>
+          {error && <p role="alert" className="mt-3 text-rose-800">{error}</p>}
         </section>
         {result && (
           <section className="mt-5 min-w-0" aria-label="Benchmark result">
@@ -72,7 +61,7 @@ export default function EdgeBenchmarkPage() {
               <table aria-label="Pi benchmark measurements" className="w-full min-w-[36rem] text-left text-sm tabular-nums">
                 <thead className="bg-[#DDF1EA] text-[#0E5F4D]">
                   <tr>
-                    {['Batch size', 'Measured calls', 'Warm-up calls', 'Median time (p50), ms/call', 'p95, ms/call', 'Rows/s'].map((label) =>
+                    {['Rows per call', 'Measured calls', 'Warm-up calls', 'Median (ms)', 'p95 (ms)', 'Rows/s'].map((label) =>
                       <th key={label} scope="col" className="whitespace-nowrap px-3 py-3">{label}</th>)}
                   </tr>
                 </thead>
@@ -90,6 +79,14 @@ export default function EdgeBenchmarkPage() {
                 </tbody>
               </table>
             </div>
+            <dl className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-2">
+              {metricDescriptions.map(([label, description]) => (
+                <div key={label}>
+                  <dt className="font-semibold">{label}</dt>
+                  <dd className="text-gray-700">{description}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         )}
       </section>

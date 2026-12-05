@@ -19,7 +19,7 @@ function Label({ label }: { label: TrafficLabel | null }) {
     );
 }
 
-export default function PredictionTable({ rows, total }: { rows: Analysis['results']; total: number }) {
+export default function PredictionTable({ rows, total, threshold }: { rows: Analysis['results']; total: number; threshold: number }) {
     const [sort, setSort] = useState<{ field: SortField; direction: number }>({ field: 'row', direction: 1 });
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -76,6 +76,7 @@ export default function PredictionTable({ rows, total }: { rows: Analysis['resul
                                         onClick={() => sortBy(field)}>
                                         {field === 'score' ? 'Malicious score' : 'Confidence'}
                                     </TableSortLabel>
+                                    {field === 'score' && <span className="block font-normal">Flagged at {threshold * 100}% or higher</span>}
                                 </TableCell>
                             ))}
                             <TableCell>Ground truth</TableCell>

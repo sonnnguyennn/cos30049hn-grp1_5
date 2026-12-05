@@ -49,10 +49,10 @@ export default function InputPrediction({ error, setResult, setError }: Props) {
     return (
         <section className="flex min-w-0 flex-col gap-4 rounded-3xl bg-white p-4 sm:p-5">
             <h2 className="text-xl font-semibold text-gray-900">Manual analysis</h2>
-            <section aria-labelledby={`${fileInputId}-help`} className="space-y-2 rounded-2xl bg-[#F0F8F4] p-4 text-gray-700">
+            <section aria-labelledby={`${fileInputId}-help`} className="space-y-2 text-gray-700">
                 <h3 id={`${fileInputId}-help`} className="text-lg font-semibold text-gray-900">What to upload</h3>
-                <p id={`${fileInputId}-formats`}>Choose a CSV or JSON file with 115 precomputed traffic features per record. Extract those features from PCAP before uploading.</p>
-                <p>In the ZIP, <strong>predict_input.csv</strong> and <strong>predict_input.json</strong> contain the same three sample records. Expect <strong>2 benign, 1 malicious</strong>.</p>
+                <p id={`${fileInputId}-formats`}>Every CSV or JSON record needs all 115 precomputed traffic features in model order. For PCAP files, use a compatible feature extractor before uploading.</p>
+                <p>Open <strong>backend/examples/</strong> in the extracted ZIP. <strong>predict_input.csv</strong> and <strong>predict_input.json</strong> contain the same three sample records. Expect <strong>2 benign, 1 malicious</strong>.</p>
             </section>
 
             <form onSubmit={analyze} className="grid gap-3">

@@ -37,6 +37,9 @@ export default function ClassDistribution({ currentDataset }: Props) {
     return (
         <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-white p-4 sm:p-5">
             <h2 className="text-lg font-semibold text-gray-900">Class distribution by device</h2>
+            {currentDataset === 2 && (
+                <p className="text-gray-700">The D1–D7 chart uses a different set of demo counts from the 24,000-record summary.</p>
+            )}
 
             <div className="h-68 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={(width) => setIsCompact(width < 560)}>
