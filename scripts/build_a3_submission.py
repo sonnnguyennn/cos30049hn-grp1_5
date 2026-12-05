@@ -32,6 +32,7 @@ SOURCE_PATHS = (
     "scripts/pi_replay_sender.py",
     "scripts/pi_service.py",
 )
+DEVELOPMENT_ONLY_FILES = {"frontend/AGENTS.md"}
 REQUIRED_RELEASE_FILES = {
     "scripts/pi_service.py",
     "scripts/pi_replay_sender.py", "backend/app/predictor.py", "backend/pyproject.toml",
@@ -89,8 +90,11 @@ def release_entries(ref: str, handoff: Path, validation_30: Path) -> tuple[str, 
 
     source_zip = git("archive", "--format=zip", commit, "--", *SOURCE_PATHS)
     with ZipFile(io.BytesIO(source_zip)) as source:
-        entries = {item.filename: source.read(item) for item in source.infolist()
-                   if not item.is_dir()}
+        entries = {
+            item.filename: source.read(item)
+            for item in source.infolist()
+            if not item.is_dir() and item.filename not in DEVELOPMENT_ONLY_FILES
+        }
 
     with ZipFile(io.BytesIO(handoff_bytes)) as bundle:
         replay_input = bundle.read("example_input.json")

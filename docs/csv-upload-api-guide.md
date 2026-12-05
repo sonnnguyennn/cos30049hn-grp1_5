@@ -2,7 +2,7 @@
 
 Use the [submission README](../README.md#run-on-windows) to start IoTGuard and open Manual Analysis.
 
-`POST /predict` accepts a UTF-8 CSV or JSON file in the multipart field `file`. Each row must contain 115 extracted traffic statistics in the exact order in the [freeze manifest](../backend/model/freeze.json), under `input_contract.feature_order`. Use the raw feature values. To classify new traffic, use an extractor that reproduces those statistics, units and order, and evaluate it with suitable labelled verification data for the target traffic.
+`POST /predict` accepts a UTF-8 CSV or JSON file in the multipart field `file`. Each row must contain all 115 precomputed traffic features in the order listed under `input_contract.feature_order` in the [freeze manifest](../backend/model/freeze.json). Use raw feature values. For PCAP files, use a compatible extractor that reproduces the statistics, units and order.
 
 | Format | Required content |
 | --- | --- |

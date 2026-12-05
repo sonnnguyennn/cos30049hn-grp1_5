@@ -1,6 +1,6 @@
 # IoTGuard API reference
 
-Use the [submission README](../README.md#run-on-windows) to install and run IoTGuard. Open [Swagger](http://127.0.0.1:8000/docs) for the local API. Run the Windows command examples from the ZIP root.
+Start IoTGuard using the [Windows setup](../README.md#run-on-windows), then open [Swagger](http://127.0.0.1:8000/docs). Run these commands in Windows PowerShell from the ZIP root.
 
 ## Manual Analysis uploads
 

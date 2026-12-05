@@ -47,6 +47,12 @@ Sample names, when provided, must be nonblank strings of at most 200 characters.
 
 Manual Analysis supports search by name or row number, prediction and match filters, sorting and pagination. The batch summary covers the entire upload. **Export** saves the full report as `<input-name>-analysis.json`, including rows outside the current table view.
 
+## Exports
+
+- **JSON** contains the full analysis report, including every row in the upload.
+- **CSV** contains the rows that match the current filters, ordered by their original row numbers.
+- **PNG** is an image of the chart on screen, using the current filters.
+
 ## Saved analysis history
 
 Every successful web `POST /predict` saves this entire response as a JSON file and
