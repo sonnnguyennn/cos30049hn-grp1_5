@@ -5,7 +5,7 @@ export const classes = [
 
 export const recordCount = new Intl.NumberFormat('en-US');
 
-type Split = {
+type ClassCounts = {
   label: string;
   benign: number;
   malicious: number;
@@ -15,7 +15,8 @@ type DatasetEvidence = {
   scope: string;
   features: number;
   featureDetail: string;
-  splits: readonly [Split, Split, Split];
+  splits: readonly [ClassCounts, ClassCounts, ClassCounts];
+  devices?: ClassCounts[];
   quality: { label: string; description: string }[];
 };
 
@@ -42,6 +43,18 @@ export const datasetSummaries = {
     scope: 'A2 primary dataset',
     features: 115,
     featureDetail: 'Numeric traffic features',
+    // Binary rows from ml/artifacts/audit/n_baiot_device_label_distribution.csv.
+    devices: [
+      { label: 'Danmini Doorbell', benign: 49_548, malicious: 968_750 },
+      { label: 'Ecobee Thermostat', benign: 13_113, malicious: 822_763 },
+      { label: 'Ennio Doorbell', benign: 39_100, malicious: 316_400 },
+      { label: 'Philips Baby Monitor', benign: 175_240, malicious: 923_437 },
+      { label: 'Provision PT-737E', benign: 62_154, malicious: 766_106 },
+      { label: 'Provision PT-838', benign: 98_514, malicious: 738_377 },
+      { label: 'Samsung Webcam', benign: 52_150, malicious: 323_072 },
+      { label: 'SimpleHome XCS7-1002', benign: 46_585, malicious: 816_471 },
+      { label: 'SimpleHome XCS7-1003', benign: 19_528, malicious: 831_298 },
+    ],
     splits: [
       { label: 'Train', benign: 388_965, malicious: 4_556_003 },
       { label: 'Validation', benign: 83_435, malicious: 972_937 },
@@ -50,7 +63,7 @@ export const datasetSummaries = {
     quality: [
       {
         label: 'Feature validation',
-        description: 'Each record was checked for finite numeric values in the fixed feature order.',
+        description: 'Each record was checked for finite numeric values in the fixed feature order. The running XGBoost model receives 115 unscaled features per record.',
       },
       {
         label: 'Split protocol',

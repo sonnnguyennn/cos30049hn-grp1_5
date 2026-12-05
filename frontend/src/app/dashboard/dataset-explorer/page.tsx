@@ -27,7 +27,7 @@ export default function Page() {
       <RecordsFeaturesClasses summary={summary} />
 
       <div className="grid min-w-0 grid-cols-1 gap-4 @min-[56rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ClassDistribution splits={summary.splits} />
+        <ClassDistribution devices={summary.devices} splits={summary.splits} />
         <ClassBalance classBalance={summary.classBalance} records={summary.records} />
       </div>
 

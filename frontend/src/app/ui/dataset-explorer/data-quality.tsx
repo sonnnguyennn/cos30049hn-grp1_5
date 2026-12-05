@@ -12,7 +12,7 @@ export default function DataQuality({ quality }: Pick<DatasetSummary, 'quality'>
           </div>
         ))}
       </dl>
-      <p className="text-sm text-gray-600">Counts are from the Assignment 2 final report, Tables 1 and A1.</p>
+      <p className="text-sm text-gray-600">Dataset totals and split counts are from the Assignment 2 final report, Tables 1 and A1.</p>
     </section>
   );
 }

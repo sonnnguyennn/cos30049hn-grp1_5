@@ -5,13 +5,16 @@ import { classes, type DatasetSummary, recordCount } from './dataset-summary';
 
 const axisCount = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
-export default function ClassDistribution({ splits }: { splits: DatasetSummary['splits'] }) {
+type Props = Pick<DatasetSummary, 'devices' | 'splits'>;
+
+export default function ClassDistribution({ devices, splits }: Props) {
+  const heading = devices ? 'Class distribution by device' : 'Class distribution by split';
   return (
-    <section aria-labelledby="split-distribution" className="flex min-w-0 flex-col gap-3 rounded-3xl bg-white p-4 sm:p-5">
-      <h2 id="split-distribution" className="text-lg font-semibold text-gray-900">Class distribution by split</h2>
-      <div className="h-43 w-full min-w-0">
+    <section aria-labelledby="class-distribution" className="flex min-w-0 flex-col gap-3 rounded-3xl bg-white p-4 sm:p-5">
+      <h2 id="class-distribution" className="text-lg font-semibold text-gray-900">{heading}</h2>
+      <div className={devices ? "h-90 w-full min-w-0" : "h-43 w-full min-w-0"}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <BarChart data={splits} layout="vertical" margin={{ top: 2, right: 16, left: 0, bottom: 0 }}>
+          <BarChart key={heading} data={devices ?? splits} layout="vertical" margin={{ top: 2, right: 16, left: 0, bottom: 0 }}>
             <XAxis
               type="number"
               tickFormatter={value => axisCount.format(value)}
@@ -23,7 +26,7 @@ export default function ClassDistribution({ splits }: { splits: DatasetSummary['
             <YAxis
               type="category"
               dataKey="label"
-              width={76}
+              width={devices ? 152 : 76}
               tick={{ fontSize: 13 }}
               axisLine={false}
               tickLine={false}
