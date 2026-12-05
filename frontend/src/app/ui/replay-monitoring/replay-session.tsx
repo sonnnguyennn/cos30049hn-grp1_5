@@ -7,7 +7,14 @@ import ReplayMetrics from './replay-metrics';
 import { primaryReplayButton, replayErrorMessage, secondaryReplayButton } from './replay-ui';
 
 const pageSize = 100;
-const pollIntervalMs = 1500;
+const pollIntervalMs = 600;
+const replayLabels = {
+  preparing: 'Waiting for Pi predictions',
+  playing: 'Replay active',
+  completed: 'Completed',
+  failed: 'Replay failed',
+  stopped: 'Replay stopped',
+};
 const connectionDisplay = {
   connecting: ['No Pi contact yet', 'bg-amber-50 text-amber-800'],
   connected: ['Pi seen recently', 'bg-emerald-50 text-emerald-800'],
@@ -28,6 +35,7 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
   const [stopping, setStopping] = useState(false);
   const [resending, setResending] = useState(false);
   const [copyMessage, setCopyMessage] = useState('');
+  const [refresh, setRefresh] = useState(0);
   const cursor = useRef(0);
 
   useEffect(() => {
@@ -48,7 +56,10 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
         }));
         setPollError(null);
         if (page.events.length === pageSize) timer = setTimeout(poll, 0);
-        else if (current.session.state === 'active') timer = setTimeout(poll, pollIntervalMs);
+        else if (current.session.state === 'active'
+          && current.replay?.state !== 'completed' && current.replay?.state !== 'failed') {
+          timer = setTimeout(poll, pollIntervalMs);
+        }
       } catch (error) {
         if (signal.aborted) return;
         if (error instanceof ApiRequestError && error.status === 404) {
@@ -65,7 +76,7 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id]);
+  }, [id, refresh]);
 
   async function copyId() {
     try {
@@ -81,8 +92,10 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
     setActionError('');
     try {
       await stopReplay(id);
+      setRefresh((count) => count + 1);
     } catch (error) {
       setActionError(`Could not stop replay. ${replayErrorMessage(error)}`);
+    } finally {
       setStopping(false);
     }
   }
@@ -92,6 +105,7 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
     setActionError('');
     try {
       await resendReplay(id);
+      setRefresh((count) => count + 1);
     } catch (error) {
       setActionError(`Could not resend the batch. ${replayErrorMessage(error)}`);
     } finally {
@@ -102,19 +116,22 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
   const status = snapshot?.status ?? null;
   const events = snapshot?.events ?? [];
   const stopped = status?.session.state === 'stopped';
+  const completed = status?.replay?.state === 'completed';
+  const failed = status?.replay?.state === 'failed';
   const missing = pollError?.kind === 'missing';
-  const ended = stopped || missing;
+  const ended = stopped || missing || completed || failed;
   const sessionLabel = missing ? 'Session unavailable'
+    : status?.replay ? replayLabels[status.replay.state]
     : stopped ? 'Replay stopped'
     : status ? 'Replay active' : 'Checking replay';
-  const connection = status && !ended && !pollError ? connectionDisplay[status.connection] : null;
+  const connection = status && !status.replay && !ended && !pollError ? connectionDisplay[status.connection] : null;
 
   return (
     <>
       <section aria-label="Replay session" className="mt-4 rounded-3xl border border-gray-200 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            {status && <h3 className="break-all font-semibold">{status.session.source_name}</h3>}
+            {status && <h3 className="break-all font-semibold">{status.replay ? 'Saved VALIDATION records' : status.session.source_name}</h3>}
             <p role="status" className="mt-1 text-sm font-medium text-gray-600">{sessionLabel}</p>
           </div>
           {ended ? (
@@ -133,7 +150,7 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
           </button>
           <span role="status">{copyMessage}</span>
         </div>
-        {!ended && paired && !!status?.total_received && (
+        {!stopped && !missing && !failed && paired && !!status?.total_received && (
           <button type="button" className={`mt-2 ${secondaryReplayButton}`} disabled={resending || stopping} onClick={resend}>
             {resending ? 'Resending…' : 'Resend batch'}
           </button>
@@ -155,6 +172,7 @@ export default function ReplaySession({ id, paired, onNewSession }: { id: string
           )}
         </div>
         {actionError && <p className="mt-3 text-rose-800" role="alert">{actionError}</p>}
+        {failed && <p className="mt-3 text-rose-800" role="alert">{status?.replay?.error}</p>}
       </section>
       {pollError && <p className="mt-3 text-rose-800" role="alert">{pollError.message}</p>}
 

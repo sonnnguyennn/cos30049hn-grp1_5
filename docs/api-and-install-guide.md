@@ -1,6 +1,6 @@
 # IoTGuard API reference
 
-Use the [submission README](../README.md#1-start-on-windows) to install and run IoTGuard. Open `/docs` on the API address printed by the Windows launcher. The command examples use port 8000. Substitute the printed API address when the launcher chooses another port.
+Use the [submission README](../README.md#run-on-windows) to install and run IoTGuard. Open [Swagger](http://127.0.0.1:8000/docs) for the local API. Run the Windows command examples from the ZIP root.
 
 ## Manual Analysis uploads
 
@@ -163,8 +163,7 @@ Rules the Pi must follow:
 Session creation, event ingestion and heartbeat requests also return a plain 503
 `{"detail": "..."}` if the model cannot be loaded.
 
-The [verified Pi predictor handoff](https://github.com/sonnnguyennn/cos30049hn-grp1_5/blob/c03e7b733c4de63322709b3a8ffb5390cc067a5e/docs/a3-pi-predictor-handoff.md)
-covers standalone predictions from pre-extracted feature rows. The [Pi replay runbook](pi-replay-sender.md)
+The [Pi replay runbook](pi-replay-sender.md)
 covers the paired Replay flow and duplicate checks.
 
 ## Endpoints
@@ -182,8 +181,9 @@ covers the paired Replay flow and duplicate checks.
 | `GET /live/sessions/{id}/status` | Connection state and counters |
 | `POST /pi/connect` | Check and pair a Pi over Tailscale |
 | `GET /pi/status` | Check the paired device and its model hash |
-| `POST /pi/replay` | Start a session and collect the Pi's bundled predictions |
-| `POST /pi/replay/{id}` | Resend the batch into an active session |
+| `POST /pi/replay?paced=true` | Start a session immediately and release 30 saved VALIDATION predictions at one per second |
+| `POST /pi/replay` | Run the synchronous three-record smoke test |
+| `POST /pi/replay/{id}` | Retry the smoke batch or count already released rows as duplicates in a paced session |
 | `POST /pi/benchmark` | Measure inference on the paired Pi |
 | `POST /files/inspect` | Check an upload and return its metadata |
 | `GET /analyses` | List saved analysis summaries with `limit` and `offset` |

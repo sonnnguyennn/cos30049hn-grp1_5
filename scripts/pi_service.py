@@ -16,11 +16,11 @@ from time import perf_counter_ns
 
 import numpy as np
 
-from pi_replay_sender import build_batch, load_predictor
+from pi_replay_sender import build_batch_from_data, load_predictor
 
 PORT = 8765
 TAILSCALE = IPv4Network("100.64.0.0/10")
-SESSION_PATH = re.compile(r"/v1/replay/(ses_[a-f0-9]{8})")
+SESSION_PATH = re.compile(r"/v1/replay/(ses_[a-f0-9]{8})(/validation-30)?")
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "backend/model/replay-input.json"
 VALIDATION_30_SHA256 = "e73285bec9f22edbbe92154d7859c562508c50c366304d120780e64016aada34"
@@ -62,12 +62,12 @@ def serve(address):
     if any(actual[key] != expected[key] for key in ("labels", "probabilities")):
         raise ValueError("The Pi model does not match the packaged Replay reference.")
 
-    long_rows = None
+    approved_fixture = None
     long_fixture = FIXTURE.with_name("validation-30.json")
     if long_fixture.is_file():
         raw = long_fixture.read_bytes()
         if hashlib.sha256(raw).hexdigest() == VALIDATION_30_SHA256:
-            long_rows = json.loads(raw)["rows"]
+            approved_fixture = json.loads(raw)
         else:
             print("Ignoring validation-30.json because its hash differs from the approved fixture.", file=sys.stderr)
     try:
@@ -80,8 +80,9 @@ def serve(address):
     busy = Lock()
 
     @lru_cache(maxsize=128)
-    def predict_session(session_id):
-        return build_batch(FIXTURE, predictor, session_id)
+    def predict_session(session_id, use_validation_30):
+        data = approved_fixture if use_validation_30 else fixture
+        return build_batch_from_data(data, predictor, session_id)
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -119,16 +120,21 @@ def serve(address):
             if not match and not is_benchmark:
                 self.json_response(404, {"message": "Unknown Pi operation."})
                 return
+            use_validation_30 = bool(match and match[2])
+            if use_validation_30 and approved_fixture is None:
+                self.json_response(422, {"message": "The approved VALIDATION fixture is unavailable."})
+                return
             if not busy.acquire(blocking=False):
                 self.json_response(409, {"message": "Pi inference is busy. Try again."})
                 return
             try:
                 if is_benchmark:
+                    long_rows = approved_fixture["rows"] if approved_fixture is not None else None
                     metrics = benchmark(predictor, fixture["rows"], long_rows)
                     self.json_response(200, {**metrics, **device, "hardware": hardware,
                                              "xgboost_threads": 2})
                 else:
-                    self.json_response(200, predict_session(match[1]))
+                    self.json_response(200, predict_session(match[1], use_validation_30))
             finally:
                 busy.release()
 

@@ -2,13 +2,14 @@
 
 import json
 from datetime import datetime, timedelta, timezone
+from ipaddress import IPv4Address
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import analyze_csv as analyzer
-from backend.app import live
+from backend.app import live, pi
 from backend.app import live_schemas as s
 from backend.app.main import app
 from backend.app.predictor import get_predictor
@@ -100,6 +101,65 @@ def test_example_batch_then_resend_matches_documented_results(client, session_id
     assert resend.json() == load("live_event_batch_result_resend.json")
     current = status(client, session_id)
     assert current["total_received"] == 3 and current["duplicates_ignored"] == 3
+
+
+@pytest.mark.parametrize("stop_early", [False, True])
+def test_paced_replay_releases_events_without_dumping_resends(client, monkeypatch, clock, stop_early):
+    pair = pi.Pair(IPv4Address("100.64.0.1"), "unused")
+    monkeypatch.setattr(pi, "_pair", pair)
+    predictions = batch(*(event(i) for i in range(s.PACED_REPLAY_SIZE)))
+    pi_calls = []
+    ticks = []
+
+    def request(_pair, method, path):
+        sid = path.split("/")[-2]
+        pi_calls.append((method, path))
+        assert status(client, sid)["replay"]["state"] == "preparing"
+        assert status(client, sid)["total_received"] == 0
+        return predictions
+
+    def tick(seconds):
+        clock.advance(seconds)
+        sid = pi_calls[0][1].split("/")[-2]
+        current = status(client, sid)
+        ticks.append(current["total_received"])
+        assert current["total_received"] == len(ticks) - 1
+        if len(ticks) == 3:
+            resent = client.post(f"/pi/replay/{sid}").json()
+            assert (resent["accepted"], resent["duplicates"]) == (0, 2)
+            assert post_events(client, sid, predictions).json()["code"] == "replay_managed"
+            if stop_early:
+                assert client.post(f"/live/sessions/{sid}/stop").status_code == 200
+
+    monkeypatch.setattr(pi, "_request", request)
+    monkeypatch.setattr(pi, "sleep", tick)
+    started = client.post("/pi/replay?paced=true", json={"source_name": "VALIDATION"})
+    assert started.status_code == 201
+    sid = started.json()["session_id"]
+    assert pi_calls == [("POST", f"/v1/replay/{sid}/validation-30")]
+    result = status(client, sid)
+    assert result["replay"]["expected_events"] == 30
+    assert result["replay"]["state"] == ("stopped" if stop_early else "completed")
+    assert result["total_received"] == (2 if stop_early else 30)
+    page = client.get(f"/live/sessions/{sid}/events").json()["events"]
+    assert [item["pi_seq"] for item in page] == list(range(len(page)))
+    assert len({item["received_at"] for item in page}) == len(page)
+    if stop_early:
+        assert client.post(f"/pi/replay/{sid}").json()["code"] == "session_stopped"
+
+
+def test_paced_replay_reports_pi_failure_in_session(client, monkeypatch):
+    monkeypatch.setattr(pi, "_pair", pi.Pair(IPv4Address("100.64.0.1"), "unused"))
+
+    def offline(*args):
+        raise live.LiveError(503, "pi_offline", "Cannot reach the Pi.")
+
+    monkeypatch.setattr(pi, "_request", offline)
+    started = client.post("/pi/replay?paced=true", json={"source_name": "VALIDATION"})
+    assert started.status_code == 201
+    result = status(client, started.json()["session_id"])
+    assert result["replay"] == {"state": "failed", "expected_events": 30, "error": "Cannot reach the Pi."}
+    assert result["total_received"] == 0
 
 
 def test_poll_with_cursor_returns_only_unseen_events(client, session_id):

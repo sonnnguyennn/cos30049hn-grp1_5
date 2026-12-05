@@ -5,15 +5,20 @@ from datetime import datetime
 from http.client import HTTPConnection, HTTPException
 from ipaddress import IPv4Address, IPv4Network
 import json
+import logging
 from threading import Lock
+from time import sleep
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 from pydantic import Field, ValidationError
 
 from .analyze_csv import load_model
-from .live import LiveError, create_session, get_status, ingest_events, stop_session
-from .live_schemas import EventBatch, SessionCreate, Strict
+from .live import (
+    LiveError, create_session, fail_replay, get_status, ingest_events, note_replay_contact,
+    open_session, resend_paced_replay, stop_session,
+)
+from .live_schemas import EventBatch, PACED_REPLAY_SIZE, SessionCreate, Strict
 
 router = APIRouter(prefix="/pi", tags=["pi"])
 TAILSCALE = IPv4Network("100.64.0.0/10")
@@ -68,6 +73,9 @@ def _request(pair: Pair, method: str, path: str, *, timeout=4):
             raise LiveError(409, "pi_code_rejected", "The Pi rejected the code. Connect again with its current code.")
         if response.status == 409:
             raise LiveError(409, "pi_busy", "The Pi is busy. Try again when its current operation finishes.")
+        if response.status in (404, 422) and path.endswith("/validation-30"):
+            raise LiveError(409, "pi_validation_unavailable",
+                            "The Pi cannot play the approved 30 records. Extract the same complete ZIP on both devices.")
         if response.status != 200:
             raise LiveError(502, "pi_request_failed", f"The Pi returned HTTP {response.status}.")
         result = response.read(MAX_REPLY_BYTES + 1)
@@ -76,7 +84,7 @@ def _request(pair: Pair, method: str, path: str, *, timeout=4):
         return json.loads(result)
     except (OSError, HTTPException) as error:
         raise LiveError(503, "pi_offline",
-                        "Cannot reach the Pi over Tailscale. Check that start-pi.sh is still running.") from error
+                        "Cannot reach the Pi over Tailscale. Start the Pi service and use Connect Pi with its current code.") from error
     except (UnicodeError, ValueError) as error:
         raise LiveError(502, "pi_invalid_response", "The Pi returned invalid JSON.") from error
     finally:
@@ -135,9 +143,33 @@ def _receive_replay(pair: Pair, session_id: str):
     return ingest_events(session_id, payload)
 
 
+def _play_validation(pair: Pair, session_id: str):
+    try:
+        payload = EventBatch.model_validate(_request(pair, "POST", f"/v1/replay/{session_id}/validation-30"))
+        if ([event.pi_seq for event in payload.events] != list(range(PACED_REPLAY_SIZE))
+                or len({event.event_id for event in payload.events}) != PACED_REPLAY_SIZE):
+            raise LiveError(502, "pi_invalid_response", "The Pi returned unexpected VALIDATION events.")
+        note_replay_contact(session_id)
+        for event in payload.events:
+            sleep(1)
+            ingest_events(session_id, payload.model_copy(update={"events": [event]}), paced_replay=True)
+    except ValidationError:
+        fail_replay(session_id, "The Pi returned invalid replay predictions.")
+    except LiveError as error:
+        if error.code != "session_stopped":
+            fail_replay(session_id, error.message)
+    except Exception:
+        logging.getLogger(__name__).exception("Could not play VALIDATION session %s", session_id)
+        fail_replay(session_id, "Replay could not release predictions. Check the backend and start a new replay.")
+
+
 @router.post("/replay", status_code=201)
-def start_replay(body: SessionCreate):
+def start_replay(body: SessionCreate, background_tasks: BackgroundTasks, paced: bool = False):
     pair = _require_pair()
+    if paced:
+        session = open_session(body, paced_replay=True)
+        background_tasks.add_task(_play_validation, pair, session.session_id)
+        return session
     _check_device(pair)
     session = create_session(body)
     try:
@@ -150,7 +182,9 @@ def start_replay(body: SessionCreate):
 
 @router.post("/replay/{session_id}")
 def resend_replay(session_id: str):
-    return _receive_replay(_require_pair(), session_id)
+    pair = _require_pair()
+    result = resend_paced_replay(session_id)
+    return result if result is not None else _receive_replay(pair, session_id)
 
 
 @router.post("/benchmark", response_model=PiBenchmark)

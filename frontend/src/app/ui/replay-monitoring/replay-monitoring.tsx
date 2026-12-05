@@ -27,7 +27,6 @@ export default function ReplayMonitoring() {
   const savedId = useSyncExternalStore(subscribe, readSessionId, serverSessionId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const id = selectedId ?? savedId;
-  const [source, setSource] = useState('pi-validation');
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [device, setDevice] = useState<PiDevice | null>(null);
@@ -47,7 +46,7 @@ export default function ReplayMonitoring() {
     setStarting(true);
     setError('');
     try {
-      const session = await startReplay(source.trim());
+      const session = await startReplay('Saved VALIDATION records');
       selectSession(session.session_id);
     } catch (error) {
       setError(`Could not start replay. ${replayErrorMessage(error)}`);
@@ -64,8 +63,7 @@ export default function ReplayMonitoring() {
       {id ? (
         <ReplaySession key={id} id={id} paired={!!device} onNewSession={() => selectSession('')} />
       ) : (
-        <ReplayStartForm source={source} starting={starting} error={error} paired={!!device}
-          onSourceChange={setSource} onSubmit={start} />
+        <ReplayStartForm starting={starting} error={error} paired={!!device} onSubmit={start} />
       )}
     </>
   );

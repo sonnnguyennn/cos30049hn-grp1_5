@@ -30,7 +30,10 @@ def load_predictor(artifacts):
 
 
 def build_batch(input_path, predictor, session_id):
-    data = json.loads(input_path.read_text(encoding="utf-8"))
+    return build_batch_from_data(json.loads(input_path.read_text(encoding="utf-8")), predictor, session_id)
+
+
+def build_batch_from_data(data, predictor, session_id):
     if not isinstance(data, dict) or data.get("feature_order") != predictor.feature_order:
         raise ValueError("Input feature_order must match the frozen order of 115 features")
     rows = data.get("rows")

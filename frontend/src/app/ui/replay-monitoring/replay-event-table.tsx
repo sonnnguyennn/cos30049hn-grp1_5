@@ -21,7 +21,7 @@ export default function ReplayEventTable({ events, sessionEnded }: ReplayEventTa
               <th scope="col" className="px-4 py-2.5">Pi sequence</th>
               <th scope="col" className="px-4 py-2.5">Prediction</th>
               <th scope="col" className="px-4 py-2.5">P(malicious)</th>
-              <th scope="col" className="px-4 py-2.5">Predicted at (UTC)</th>
+              <th scope="col" className="px-4 py-2.5">Replay time (UTC)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white">
@@ -39,8 +39,8 @@ export default function ReplayEventTable({ events, sessionEnded }: ReplayEventTa
                   {event.probability_malicious.toPrecision(7)}
                 </td>
                 <td className="px-4 py-2.5">
-                  <time dateTime={event.predicted_at} title={event.predicted_at}>
-                    {utcTime.format(new Date(event.predicted_at))}
+                  <time dateTime={event.received_at} title={`Pi prediction time: ${event.predicted_at}`}>
+                    {utcTime.format(new Date(event.received_at))}
                   </time>
                 </td>
               </tr>

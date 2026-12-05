@@ -56,7 +56,7 @@ export default function PiConnection({ onDeviceChange }: { onDeviceChange: (pi: 
             <p role="status" className="mt-1 text-sm text-gray-600" title={device.model_sha256}>
               {device.device} · {device.address} · Model hash verified
             </p>
-          ) : <p className="mt-1 text-sm text-gray-600">Enter the address and code printed by start-pi.sh.</p>}
+          ) : <p className="mt-1 text-sm text-gray-600">Enter the address and code shown in the Pi service terminal.</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {device && <button type="button" className={secondaryReplayButton} disabled={checking} onClick={() => void update()}>Check Pi</button>}

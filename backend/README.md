@@ -1,46 +1,55 @@
 # IoTGuard backend
 
-The FastAPI service validates manual-analysis uploads, runs the frozen N-BaIoT model and stores analysis summaries in SQLite and full JSON reports on disk. Its live API receives predictions made on the Pi and exposes them to the dashboard.
+The FastAPI backend runs Manual Analysis and stores analysis history locally. It also pairs with a Raspberry Pi and stores Replay results from it.
 
-## Start IoTGuard
+## First-time setup on Windows
 
-Use the [submission README](../README.md#1-start-on-windows) to install and start the app. Open Swagger at `/docs` on the API address printed by the Windows launcher.
+1. In the **backend PowerShell window**, from the ZIP root, create the virtual environment. The folder `backend/.venv` should appear.
+
+   ```powershell
+   py -3.12 -m venv backend/.venv
+   ```
+
+2. In the same window at the ZIP root, install the backend and its dependencies. Wait for pip to finish before starting the server.
+
+   ```powershell
+   .\backend\.venv\Scripts\python.exe -m pip install -e "./backend[dev]"
+   ```
+
+## Start or restart the backend
+
+1. In the **backend PowerShell window** at the ZIP root, start the local API. Uvicorn should report `http://127.0.0.1:8000`. If the port is busy, stop the application already using it and try again.
+
+   ```powershell
+   .\backend\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --workers 1
+   ```
+
+2. On Windows, open [model info](http://127.0.0.1:8000/model/info) in a browser. Verify `"feature_count":115` and that `model_sha256` is present. If the model fails to load, check that you extracted the entire ZIP and have both `backend/model/model.json` and `backend/model/freeze.json`.
+
+Keep the backend window open while using the dashboard. Press **Ctrl+C** there to stop it. Restarting clears in-memory Pi pairing and Replay sessions. Saved Manual Analysis runs remain on disk.
 
 ## Endpoints
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /predict` | Analyze a CSV or JSON upload and save the resulting `traffic_analysis_v2` report. |
-| `GET /model/info` | Return the frozen model identity, hash and feature order. |
-| `GET /live/limits` | Return event batch, history and connection limits. |
-| `POST /live/sessions` | Create a session and return the ID to use on the Pi. |
-| `POST /live/sessions/{id}/events` | Receive prediction batches from the Pi and ignore duplicate event IDs. |
-| `POST /live/sessions/{id}/heartbeat` | Record that the Pi is still connected. |
-| `GET /live/sessions/{id}/events` | Poll new predictions with the `after_seq` cursor. |
-| `GET /live/sessions/{id}/status` | Return connection state and session counters. |
-| `POST /live/sessions/{id}/stop` | Stop a session. |
-| `POST /pi/connect` | Pair a Pi over Tailscale and check its model hash. |
+| `POST /predict` | Analyze a CSV or JSON upload. |
+| `GET /model/info` | Get the model identity, hash and feature order. |
+| `POST /pi/connect` | Pair with a Pi and verify its model hash. |
 | `GET /pi/status` | Check the paired Pi. |
-| `POST /pi/replay` | Create a session and collect the Pi's bundled predictions. |
-| `POST /pi/replay/{id}` | Resend the batch into the same session. |
+| `POST /pi/replay?paced=true` | Start the 30-record Replay. |
+| `POST /pi/replay/{id}` | Replay resend check. |
 | `POST /pi/benchmark` | Measure inference on the paired Pi. |
-| `POST /files/inspect` | Check that an upload is nonempty and within the size limit, then return its metadata. |
-| `GET /analyses` | List saved summaries newest first as `{items, total}`. Supports `limit` (1–100) and `offset` (0 or greater). |
-| `GET /analyses/{id}/report` | Download the full JSON report for a saved run. |
+| `GET /analyses` | List saved Manual Analysis runs. |
+| `GET /analyses/{id}/report` | Download a saved report. |
 
-The [API guide](../docs/api-and-install-guide.md) details the HTTP contracts. The launcher runs one worker. Restarting the backend clears Pi pairing and Replay sessions.
+See [Swagger](http://127.0.0.1:8000/docs), the [API guide](../docs/api-and-install-guide.md) and the [Live API contract](../docs/live-api-contract.md). Uploads are limited to 100 MiB and 100,000 data rows by default. See the [upload guide](../docs/csv-upload-api-guide.md) for request examples.
 
-The upload size limit defaults to 100 MiB (`IOTGUARD_MAX_UPLOAD_MB`). Prediction also limits each file to 100,000 data rows by default (`IOTGUARD_MAX_ANALYSIS_ROWS`). Set overrides before starting the service. The [upload guide](../docs/csv-upload-api-guide.md) shows example requests and HTTP errors.
+The [predictor](app/predictor.py) verifies the model SHA-256 against the freeze manifest. The ZIP uses the paired files in `backend/model/`. A Git checkout can use its default tracked artifacts or set `IOTGUARD_MODEL_PATH` and `IOTGUARD_FREEZE_PATH` for another location. The database and reports live under `backend/app/db/`.
 
-The [shared loader](app/predictor.py) reads the model and freeze manifest from the repository by default. For alternate locations, set `IOTGUARD_MODEL_PATH` and `IOTGUARD_FREEZE_PATH` before startup. On first model load, the loader checks its SHA-256 against the manifest.
+## Run backend tests
 
-Startup applies [schema.sql](app/schema.sql) to `app/db/traffic.db`. It creates the `analyses` table and removes the old upload-inspection `logs` table. Each successful upload creates a separate run. The backend saves the summary in SQLite and the full response in `app/db/reports/`. Back up the database and report directory together to keep analysis history. Git ignores both.
-
-## Run tests
-
-From the Git checkout root, install the development dependencies in the backend virtual environment and run the tests:
+In a Windows PowerShell window at the ZIP root, with backend dependencies installed, run the test suite.
 
 ```powershell
-.\backend\.venv\Scripts\python.exe -m pip install -e "./backend[dev]"
 .\backend\.venv\Scripts\python.exe -m pytest backend/tests -q
 ```

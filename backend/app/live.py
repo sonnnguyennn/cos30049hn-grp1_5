@@ -30,6 +30,8 @@ from .live_schemas import (
     MAX_EVENTS_PER_BATCH,
     MAX_HISTORY_PER_SESSION,
     OFFLINE_AFTER_SECONDS,
+    PACED_REPLAY_SIZE,
+    ReplayProgress,
     STALE_AFTER_SECONDS,
     Session,
     SessionCreate,
@@ -141,6 +143,8 @@ class _SessionState:
     duplicates_ignored: int = 0
     dropped_from_history: int = 0
     gaps_detected: int = 0
+    paced_replay: bool = False
+    replay_error: str | None = None
 
 
 _SESSIONS: dict[str, _SessionState] = {}
@@ -211,6 +215,10 @@ def get_limits():
              responses={422: _ERRORS[422], 503: _ERRORS[503]})
 def create_session(body: SessionCreate):
     """Start a live session (frontend). Returns the session_id the Pi must use."""
+    return open_session(body)
+
+
+def open_session(body: SessionCreate, *, paced_replay=False):
     predictor = _backend_model()
     session = Session(
         session_id=f"ses_{secrets.token_hex(4)}",
@@ -221,7 +229,7 @@ def create_session(body: SessionCreate):
         model_id=predictor.model_id,
         model_sha256=predictor.model_sha256)
     with _LOCK:
-        _SESSIONS[session.session_id] = _SessionState(session=session)
+        _SESSIONS[session.session_id] = _SessionState(session=session, paced_replay=paced_replay)
     return session
 
 
@@ -294,12 +302,14 @@ async def post_events(session_id: str, request: Request):
     return ingest_events(session_id, batch)
 
 
-def ingest_events(session_id: str, batch: EventBatch) -> EventBatchResult:
+def ingest_events(session_id: str, batch: EventBatch, *, paced_replay=False) -> EventBatchResult:
     predictor = _backend_model()
     with _LOCK:
         state = _get(session_id)
         if state.session.state == "stopped":
             raise LiveError(409, "session_stopped", "The session has been stopped")
+        if state.paced_replay and not paced_replay:
+            raise LiveError(409, "replay_managed", "The backend releases events for this replay.")
         _check_hash(batch.model_sha256, predictor.model_sha256, "events")
 
         received_at = _now()
@@ -338,11 +348,40 @@ def ingest_events(session_id: str, batch: EventBatch) -> EventBatchResult:
             del state.events[:dropped]
         state.dropped_from_history += dropped
         state.duplicates_ignored += duplicates
-        state.last_seen_at = received_at
+        if not paced_replay:
+            state.last_seen_at = received_at
 
         return EventBatchResult(
             accepted=accepted, duplicates=duplicates, dropped_from_history=dropped,
             last_pi_seq=state.last_pi_seq, gap_detected=gap)
+
+
+def note_replay_contact(session_id: str) -> None:
+    with _LOCK:
+        state = _get(session_id)
+        if state.session.state == "active":
+            state.last_seen_at = _now()
+
+
+def fail_replay(session_id: str, message: str) -> None:
+    with _LOCK:
+        state = _SESSIONS.get(session_id)
+        if state is not None and state.session.state == "active":
+            state.replay_error = message
+
+
+def resend_paced_replay(session_id: str) -> EventBatchResult | None:
+    with _LOCK:
+        state = _get(session_id)
+        if state.session.state == "stopped":
+            raise LiveError(409, "session_stopped", "The session has been stopped")
+        if not state.paced_replay:
+            return None
+        # Only repeat IDs that the background replay has already stored.
+        duplicates = len(state.seen_ids)
+        state.duplicates_ignored += duplicates
+        return EventBatchResult(accepted=0, duplicates=duplicates, dropped_from_history=0,
+                                last_pi_seq=state.last_pi_seq, gap_detected=False)
 
 
 @router.post("/sessions/{session_id}/heartbeat", status_code=204,
@@ -372,7 +411,7 @@ def get_events(session_id: str,
         return EventPage(events=page, next_after_seq=next_after)
 
 
-@router.get("/sessions/{session_id}/status", response_model=SessionStatus,
+@router.get("/sessions/{session_id}/status", response_model=SessionStatus, response_model_exclude_unset=True,
             responses={404: _ERRORS[404]})
 def get_status(session_id: str):
     """Connection state and counters. Accuracy counters cover labelled events only."""
@@ -380,7 +419,7 @@ def get_status(session_id: str):
         state = _get(session_id)
         now = _now()
         connection, age = _connection(state, now)
-        return SessionStatus(
+        status = SessionStatus(
             session=state.session,
             connection=connection,
             last_seen_at=state.last_seen_at,
@@ -394,3 +433,17 @@ def get_status(session_id: str):
             dropped_from_history=state.dropped_from_history,
             gaps_detected=state.gaps_detected,
             history_limit=MAX_HISTORY_PER_SESSION)
+        if state.paced_replay:
+            if state.session.state == "stopped":
+                replay_state = "stopped"
+            elif state.replay_error:
+                replay_state = "failed"
+            elif state.total_received == PACED_REPLAY_SIZE:
+                replay_state = "completed"
+            elif state.total_received:
+                replay_state = "playing"
+            else:
+                replay_state = "preparing"
+            status.replay = ReplayProgress(state=replay_state, expected_events=PACED_REPLAY_SIZE,
+                                           error=state.replay_error)
+        return status

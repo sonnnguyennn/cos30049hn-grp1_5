@@ -2,7 +2,7 @@ import type { LiveStatus } from '@/app/dashboard/prediction/replay-monitoring/li
 
 export default function ReplayMetrics({ status }: { status: LiveStatus | null }) {
   const metrics = [
-    ['Received', status?.total_received],
+    ['Received', status?.replay ? `${status.total_received}/${status.replay.expected_events}` : status?.total_received],
     ['Benign', status?.benign],
     ['Malicious', status?.malicious],
     ['Duplicates', status?.duplicates_ignored],

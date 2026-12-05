@@ -1,10 +1,10 @@
 # Live monitoring API contract
 
-Follow the [submission README](../README.md#2-connect-the-pi) to pair a Pi and run the app. The [schemas](../backend/app/live_schemas.py) and [Replay protocol](pi-replay-sender.md) describe the stored predictions and session flow.
+Follow the [submission README](../README.md#connect-the-pi) to pair a Pi and run the app. The [schemas](../backend/app/live_schemas.py) and [Replay protocol](pi-replay-sender.md) describe the stored predictions and session flow.
 
 ## Prediction on the Pi
 
-The [shared predictor](../backend/app/predictor.py) takes rows of 115 raw features in the [frozen order](../ml/docs/architecture/inference_contract.md). It verifies the model SHA-256 and returns `probabilities`, `predictions`, `labels`, `model_id`, `model_sha256` and `threshold`. For a relocated copy, set `IOTGUARD_MODEL_PATH` and `IOTGUARD_FREEZE_PATH` before import.
+The [shared predictor](../backend/app/predictor.py) takes rows of 115 raw features in the order in the [freeze manifest](../backend/model/freeze.json). It verifies the model SHA-256 and returns `probabilities`, `predictions`, `labels`, `model_id`, `model_sha256` and `threshold`. A Git checkout can override `IOTGUARD_MODEL_PATH` and `IOTGUARD_FREEZE_PATH` before import.
 
 ```python
 from backend.app.predictor import predict
@@ -15,6 +15,8 @@ result = predict(rows)
 ## Session flow
 
 The frontend starts a session. The Pi sender posts an [event batch](../backend/examples/live_event_batch.json). A continuously connected client can also use heartbeats. The frontend polls events and status, then stops the session. The backend stores the predictions sent by the Pi. [Manual Analysis](csv-upload-api-guide.md) works independently.
+
+For the paced dashboard demo, `POST /pi/replay?paced=true` returns the session before the Pi classifies the approved VALIDATION batch. The backend releases one record per second, and the dashboard uses `received_at` as Replay time. `predicted_at` is the Pi's inference time. Capture timestamps are unavailable for these rows. The status response adds `replay` for paced sessions, including progress state and any failure. During playback a resend counts only rows already released as duplicates. Direct event submissions to an active paced session receive `409 replay_managed`. After Stop, new submissions and resends receive `409 session_stopped`.
 
 | Method and path | Request | Success | Contract errors |
 | --- | --- | --- | --- |

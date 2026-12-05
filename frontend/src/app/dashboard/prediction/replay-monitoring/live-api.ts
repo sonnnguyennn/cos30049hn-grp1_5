@@ -20,6 +20,11 @@ export type LiveStatus = {
   duplicates_ignored: number;
   dropped_from_history: number;
   gaps_detected: number;
+  replay?: {
+    state: 'preparing' | 'playing' | 'completed' | 'failed' | 'stopped';
+    expected_events: number;
+    error: string | null;
+  };
 };
 
 export type ReplayEvent = {
@@ -28,6 +33,7 @@ export type ReplayEvent = {
   label: Label;
   probability_malicious: number;
   predicted_at: string;
+  received_at: string;
 };
 
 type EventPage = { events: ReplayEvent[]; next_after_seq: number };
@@ -35,7 +41,7 @@ type EventPage = { events: ReplayEvent[]; next_after_seq: number };
 const sessionPath = (id: string) => `/live/sessions/${encodeURIComponent(id)}`;
 
 export async function startReplay(sourceName: string): Promise<LiveSession> {
-  const data = await requestJson('/pi/replay', {
+  const data = await requestJson('/pi/replay?paced=true', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source_name: sourceName }),
