@@ -59,26 +59,30 @@ def analyze_csv(csv_text, *, filename=None):
     metadata = []
     try:
         header = next(reader, None)
-        if (header is None or header[:len(names)] != names
-                or len(set(header)) != len(header)
-                or not set(header[len(names):]).issubset({"sample_name", "ground_truth"})):
-            raise ValueError("CSV header must contain exactly the 115 model features in order; "
-                             "optional sample_name and ground_truth columns may follow")
-        extra_names = header[len(names):]
+        if (
+            header is None
+            or header[: len(names)] != names
+            or len(set(header)) != len(header)
+            or not set(header[len(names) :]).issubset({"sample_name", "ground_truth"})
+        ):
+            raise ValueError(
+                "CSV header must contain exactly the 115 model features in order; "
+                "optional sample_name and ground_truth columns may follow"
+            )
+        extra_names = header[len(names) :]
         for row_number, row in enumerate(reader, start=1):
             if row_number > MAX_ROWS:
                 raise ValueError(f"CSV must contain at most {MAX_ROWS} data rows")
             if len(row) != len(header):
                 raise ValueError(f"Data row {row_number}: expected {len(header)} values")
             try:
-                rows.append([float(value) for value in row[:len(names)]])
+                rows.append([float(value) for value in row[: len(names)]])
             except ValueError as error:
                 raise ValueError(f"Data row {row_number}: all values must be numeric") from error
-            item = dict(zip(extra_names, row[len(names):], strict=True))
+            item = dict(zip(extra_names, row[len(names) :], strict=True))
             if "ground_truth" in item:
                 label = item["ground_truth"].strip().lower()
-                item["ground_truth"] = {"0": "benign", "1": "malicious", "": None}.get(
-                    label, label)
+                item["ground_truth"] = {"0": "benign", "1": "malicious", "": None}.get(label, label)
             if item.get("sample_name") == "":
                 item["sample_name"] = None
             metadata.append(item)
@@ -114,8 +118,9 @@ def analyze_json(json_text, *, filename=None):
             raise ValueError(f"Data row {number}: expected an array of 115 values")
         if any(type(value) not in (int, float) for value in row):
             raise ValueError(f"Data row {number}: use JSON numbers, not strings, booleans or null")
-    return analyze_rows(rows, names, metadata=data.get("sample_metadata"),
-                        filename=filename, input_format="json")
+    return analyze_rows(
+        rows, names, metadata=data.get("sample_metadata"), filename=filename, input_format="json"
+    )
 
 
 def analyze_file(content, filename):
@@ -133,14 +138,19 @@ def analyze_file(content, filename):
         raise ValueError("Save the CSV or JSON file using UTF-8 encoding") from error
     # Treat the supplied name as a display name, never as a server filesystem path.
     filename = filename.replace("\\", "/").rsplit("/", 1)[-1]
-    result = (analyze_json(text, filename=filename) if extension == ".json"
-              else analyze_csv(text, filename=filename))
-    result["summary"].update({
-        "file_size_bytes": len(content),
-        "started_at": started_at,
-        "completed_at": datetime.now(UTC).isoformat(),
-        "processing_ms": round((perf_counter() - started) * 1000, 3),
-    })
+    result = (
+        analyze_json(text, filename=filename)
+        if extension == ".json"
+        else analyze_csv(text, filename=filename)
+    )
+    result["summary"].update(
+        {
+            "file_size_bytes": len(content),
+            "started_at": started_at,
+            "completed_at": datetime.now(UTC).isoformat(),
+            "processing_ms": round((perf_counter() - started) * 1000, 3),
+        }
+    )
     return result
 
 
@@ -160,13 +170,20 @@ def sample_metadata(metadata, count, filename):
         truth = item.get("ground_truth")
         if type(truth) is int and truth in (0, 1):
             truth = "malicious" if truth else "benign"
-        if truth is not None and (not isinstance(truth, str)
-                                  or truth not in {"benign", "malicious"}):
-            raise ValueError(f"Sample {number}: ground_truth must be benign, malicious, 0, 1 or null")
-        normalized.append({
-            "sample_name": name.strip() if name is not None else f"{filename or 'Sample'} · {number}",
-            "ground_truth": truth,
-        })
+        if truth is not None and (
+            not isinstance(truth, str) or truth not in {"benign", "malicious"}
+        ):
+            raise ValueError(
+                f"Sample {number}: ground_truth must be benign, malicious, 0, 1 or null"
+            )
+        normalized.append(
+            {
+                "sample_name": name.strip()
+                if name is not None
+                else f"{filename or 'Sample'} · {number}",
+                "ground_truth": truth,
+            }
+        )
     return normalized
 
 
@@ -196,26 +213,34 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
     except xgb.core.XGBoostError as error:
         raise RuntimeError("Frozen model prediction failed") from error
     inference_ms = round((perf_counter() - inference_started) * 1000, 3)
-    if (probabilities.shape != (len(rows),) or not np.isfinite(probabilities).all()
-            or np.any((probabilities < 0) | (probabilities > 1))):
+    if (
+        probabilities.shape != (len(rows),)
+        or not np.isfinite(probabilities).all()
+        or np.any((probabilities < 0) | (probabilities > 1))
+    ):
         raise RuntimeError("Model returned invalid probabilities")
     malicious = probabilities >= THRESHOLD
+    malicious_count = int(malicious.sum())
     results = []
-    for i, probability in enumerate(probabilities):
+    predictions = zip(probabilities, malicious, metadata, strict=True)
+    for number, (probability, is_malicious, sample) in enumerate(predictions, start=1):
         score = float(probability)
-        label = "malicious" if malicious[i] else "benign"
-        truth = metadata[i]["ground_truth"]
-        results.append({
-            "row": i + 1,
-            "sample_name": metadata[i]["sample_name"],
-            "label": label,
-            "score": score,
-            "probability_malicious": score,
-            "probability_benign": 1 - score,
-            "confidence": score if malicious[i] else 1 - score,
-            "ground_truth": truth,
-            "correct": label == truth if truth is not None else None,
-        })
+        benign_probability = 1 - score
+        label = "malicious" if is_malicious else "benign"
+        truth = sample["ground_truth"]
+        results.append(
+            {
+                "row": number,
+                "sample_name": sample["sample_name"],
+                "label": label,
+                "score": score,
+                "probability_malicious": score,
+                "probability_benign": benign_probability,
+                "confidence": score if is_malicious else benign_probability,
+                "ground_truth": truth,
+                "correct": label == truth if truth is not None else None,
+            }
+        )
     labeled = [row for row in results if row["ground_truth"] is not None]
     correct = sum(row["correct"] for row in labeled)
     response = {
@@ -226,8 +251,8 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
         "summary": {
             "rows": len(rows),
             "features": len(names),
-            "benign": int((~malicious).sum()),
-            "malicious": int(malicious.sum()),
+            "benign": len(rows) - malicious_count,
+            "malicious": malicious_count,
             "file_name": filename,
             "input_format": input_format,
             "file_size_bytes": None,
@@ -252,8 +277,11 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
                 "input_dtype": "float64",
                 "model_dtype": "float32",
                 "scaling_applied": False,
-                "steps": ["Validate feature order", "Validate finite numeric values",
-                          "Cast to float32"],
+                "steps": [
+                    "Validate feature order",
+                    "Validate finite numeric values",
+                    "Cast to float32",
+                ],
             },
             "ground_truth": {
                 "source": "upload_metadata" if labeled else None,
@@ -266,15 +294,21 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
         },
         "results": results,
         "feature_stats": [
-            {"feature": name, "min": float(values[:, i].min()),
-             "max": float(values[:, i].max()), "mean": float(values[:, i].mean())}
+            {
+                "feature": name,
+                "min": float(values[:, i].min()),
+                "max": float(values[:, i].max()),
+                "mean": float(values[:, i].mean()),
+            }
             for i, name in enumerate(names)
         ],
     }
-    response["summary"].update({
-        "completed_at": datetime.now(UTC).isoformat(),
-        "processing_ms": round((perf_counter() - started) * 1000, 3),
-    })
+    response["summary"].update(
+        {
+            "completed_at": datetime.now(UTC).isoformat(),
+            "processing_ms": round((perf_counter() - started) * 1000, 3),
+        }
+    )
     return response
 
 

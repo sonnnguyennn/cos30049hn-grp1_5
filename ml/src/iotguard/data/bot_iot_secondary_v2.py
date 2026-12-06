@@ -33,12 +33,19 @@ class V2Preprocessor:
             raise ValueError("Vocabulary exceeds uint16 package schema")
         self.finalized = True
         self.state = {
-            "schema": "bot_iot_preprocessor_v2", "fit_partition": "TRAIN", "drop": None,
-            "predictors": list(PREDICTORS), "n_samples_seen": self.samples,
-            "mean": self.scaler.mean_.tolist(), "var": self.scaler.var_.tolist(),
-            "scale": self.scaler.scale_.tolist(), "vocabulary": vocabulary,
-            "unknown": {f: {"kind": "reserved_unknown", "field": f, "index": len(vocabulary[f])}
-                        for f in CATEGORICAL},
+            "schema": "bot_iot_preprocessor_v2",
+            "fit_partition": "TRAIN",
+            "drop": None,
+            "predictors": list(PREDICTORS),
+            "n_samples_seen": self.samples,
+            "mean": self.scaler.mean_.tolist(),
+            "var": self.scaler.var_.tolist(),
+            "scale": self.scaler.scale_.tolist(),
+            "vocabulary": vocabulary,
+            "unknown": {
+                f: {"kind": "reserved_unknown", "field": f, "index": len(vocabulary[f])}
+                for f in CATEGORICAL
+            },
             "encoded_features": feature_names(vocabulary),
         }
         return self.state

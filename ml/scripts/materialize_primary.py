@@ -30,10 +30,14 @@ from iotguard.data.split import (
 PARTITIONS = ("TRAIN", "VALIDATION", "TEST")
 META = np.dtype([("source", "<u2"), ("row", "<u8")])
 IMPLEMENTATION_PATHS = (
-    "scripts/materialize_primary.py", "scripts/verify_primary_package.py",
-    "src/iotguard/data/primary_package.py", "src/iotguard/data/n_baiot.py",
-    "src/iotguard/data/split.py", "src/iotguard/data/contracts.py",
-    "config/seeds.yaml", "docs/package/PRIMARY_PACKAGE_README.md",
+    "scripts/materialize_primary.py",
+    "scripts/verify_primary_package.py",
+    "src/iotguard/data/primary_package.py",
+    "src/iotguard/data/n_baiot.py",
+    "src/iotguard/data/split.py",
+    "src/iotguard/data/contracts.py",
+    "config/seeds.yaml",
+    "docs/package/PRIMARY_PACKAGE_README.md",
     "artifacts/audit/n_baiot_label_mapping.csv",
 )
 
@@ -53,10 +57,12 @@ def main():
     args = parser.parse_args()
     if args.chunk_size < 1 or args.rows_per_source < 1:
         parser.error("Positive chunk and smoke sizes required")
-    implementation_hashes = {"ml/" + name: sha256_file(PROJECT_ROOT / name)
-                             for name in IMPLEMENTATION_PATHS}
-    safety = json.loads((PROJECT_ROOT / "artifacts/audit/a4_evidence_verification.json")
-                        .read_text())["source_safety"]
+    implementation_hashes = {
+        "ml/" + name: sha256_file(PROJECT_ROOT / name) for name in IMPLEMENTATION_PATHS
+    }
+    safety = json.loads(
+        (PROJECT_ROOT / "artifacts/audit/a4_evidence_verification.json").read_text()
+    )["source_safety"]
     roots = {k: Path(v["root"]) for k, v in safety.items()}
     if args.n_baiot_raw_root:
         roots["n_baiot_raw"] = args.n_baiot_raw_root.resolve()
@@ -64,8 +70,11 @@ def main():
         roots["n_baiot_extracted"] = args.n_baiot_extracted_root.resolve()
     contract_path = PROJECT_ROOT / "artifacts/contracts/n_baiot_primary_split_contract_v1.json"
     contract = json.loads(contract_path.read_text())
-    if (contract["status"] != "ADOPTED" or contract["test_set_status"] != "SEALED"
-            or contract["split_version"] != "primary_split_v1"):
+    if (
+        contract["status"] != "ADOPTED"
+        or contract["test_set_status"] != "SEALED"
+        or contract["split_version"] != "primary_split_v1"
+    ):
         raise ValueError("Accepted split contract required")
     traversal_path = PROJECT_ROOT / "artifacts/manifests/n_baiot_canonical_traversal_v1.csv"
     if sha256_file(traversal_path) != contract["canonical_traversal_sha256"]:
@@ -86,7 +95,8 @@ def main():
 
     def records(row):
         stream = iter_n_baiot_records(
-            roots[row["source_root_kind"]] / row["source_relative_path"], row["logical_id"])
+            roots[row["source_root_kind"]] / row["source_relative_path"], row["logical_id"]
+        )
         return stream if args.full else islice(stream, args.rows_per_source)
 
     counts = {p: contract["observed_counts"][p]["row_count"] for p in PARTITIONS}
@@ -96,9 +106,11 @@ def main():
             for record in records(row):
                 counts[assign_evaluation_group(evaluation_group_id(record.features))] += 1
     estimated = sum(counts.values()) * (115 * 8 + 1 + META.itemsize)
-    resources = {"available_ram_bytes": psutil.virtual_memory().available,
-                 "disk_free_bytes": shutil.disk_usage(output.parent).free,
-                 "estimated_array_bytes": estimated}
+    resources = {
+        "available_ram_bytes": psutil.virtual_memory().available,
+        "disk_free_bytes": shutil.disk_usage(output.parent).free,
+        "estimated_array_bytes": estimated,
+    }
     if resources["disk_free_bytes"] < estimated + 1024**3:
         raise OSError("Insufficient disk: require arrays plus 1 GiB reserve")
     if resources["available_ram_bytes"] < args.chunk_size * 115 * 8 * 12:
@@ -108,14 +120,21 @@ def main():
     arrays = {}
     buffers = {}
     for p in PARTITIONS:
-        arrays[p] = [np.lib.format.open_memmap(output / f"{p}_{name}.npy", mode="w+",
-                                              dtype=dtype, shape=shape)
-                     for name, dtype, shape in (("X", np.float64, (counts[p], 115)),
-                                                ("y", np.uint8, (counts[p],)),
-                                                ("metadata", META, (counts[p],)))]
-        buffers[p] = [np.empty((args.chunk_size, 115), dtype=np.float64),
-                      np.empty(args.chunk_size, dtype=np.uint8),
-                      np.empty(args.chunk_size, dtype=META)]
+        arrays[p] = [
+            np.lib.format.open_memmap(
+                output / f"{p}_{name}.npy", mode="w+", dtype=dtype, shape=shape
+            )
+            for name, dtype, shape in (
+                ("X", np.float64, (counts[p], 115)),
+                ("y", np.uint8, (counts[p],)),
+                ("metadata", META, (counts[p],)),
+            )
+        ]
+        buffers[p] = [
+            np.empty((args.chunk_size, 115), dtype=np.float64),
+            np.empty(args.chunk_size, dtype=np.uint8),
+            np.empty(args.chunk_size, dtype=META),
+        ]
     used = Counter()
     written = Counter()
     classes = {p: Counter() for p in PARTITIONS}
@@ -130,7 +149,7 @@ def main():
         if start + n > counts[p]:
             raise ValueError("Split count exceeds contract")
         for destination, buffer in zip(arrays[p], buffers[p], strict=True):
-            destination[start:start + n] = buffer[:n]
+            destination[start : start + n] = buffer[:n]
         if p == "TRAIN":
             scaler.partial_fit(buffers[p][0][:n])
         written[p] += n
@@ -147,11 +166,14 @@ def main():
         for record in records(row):
             group = evaluation_group_id(record.features)
             p = assign_evaluation_group(group)
-            update_membership_digest(membership, record.source_logical_id,
-                                     record.data_row_index, group, p)
+            update_membership_digest(
+                membership, record.source_logical_id, record.data_row_index, group, p
+            )
             target = {"benign": 0, "malicious": 1}[record.target_binary]
-            if (record.target_binary != row["canonical_binary"]
-                    or record.label_fine != row["canonical_fine_class"]):
+            if (
+                record.target_binary != row["canonical_binary"]
+                or record.label_fine != row["canonical_fine_class"]
+            ):
                 raise ValueError("Source label contract mismatch")
             pos = used[p]
             buffers[p][0][pos] = record.features
@@ -168,8 +190,7 @@ def main():
             raise ValueError("Source mutated during build")
         if args.full and n != int(row["expected_row_count"]):
             raise ValueError("Source row count mismatch")
-        source_results.append({**row, "rows_materialized": n,
-                               "source_sha256_verified": args.full})
+        source_results.append({**row, "rows_materialized": n, "source_sha256_verified": args.full})
         print(f"[{source_index + 1}/89] {row['logical_id']}: {n}", flush=True)
     for p in PARTITIONS:
         flush(p)
@@ -185,19 +206,30 @@ def main():
                 raise ValueError("Binary class counts mismatch")
             if dict(fine[p]) != contract["observed_class_counts"][p]["fine"]:
                 raise ValueError("Fine class counts mismatch")
-    write_json(output / "scaler.json", {"type": "StandardScaler", "fit_partition": "TRAIN",
-               "n_samples_seen": int(scaler.n_samples_seen_), "mean": scaler.mean_.tolist(),
-               "var": scaler.var_.tolist(), "scale": scaler.scale_.tolist(),
-               "with_mean": True, "with_std": True})
-    if implementation_hashes != {"ml/" + name: sha256_file(PROJECT_ROOT / name)
-                                  for name in IMPLEMENTATION_PATHS}:
+    write_json(
+        output / "scaler.json",
+        {
+            "type": "StandardScaler",
+            "fit_partition": "TRAIN",
+            "n_samples_seen": int(scaler.n_samples_seen_),
+            "mean": scaler.mean_.tolist(),
+            "var": scaler.var_.tolist(),
+            "scale": scaler.scale_.tolist(),
+            "with_mean": True,
+            "with_std": True,
+        },
+    )
+    if implementation_hashes != {
+        "ml/" + name: sha256_file(PROJECT_ROOT / name) for name in IMPLEMENTATION_PATHS
+    }:
         raise ValueError("Implementation/configuration changed during build")
-    shutil.copyfile(PROJECT_ROOT / "src/iotguard/data/primary_package.py",
-                    output / "primary_package.py")
-    shutil.copyfile(PROJECT_ROOT / "scripts/verify_primary_package.py",
-                    output / "verify_primary_package.py")
-    shutil.copyfile(PROJECT_ROOT / "docs/package/PRIMARY_PACKAGE_README.md",
-                    output / "README.md")
+    shutil.copyfile(
+        PROJECT_ROOT / "src/iotguard/data/primary_package.py", output / "primary_package.py"
+    )
+    shutil.copyfile(
+        PROJECT_ROOT / "scripts/verify_primary_package.py", output / "verify_primary_package.py"
+    )
+    shutil.copyfile(PROJECT_ROOT / "docs/package/PRIMARY_PACKAGE_README.md", output / "README.md")
     hashes = {}
     for path in (PROJECT_ROOT / "artifacts/contracts").glob("n_baiot_*v1.json"):
         shutil.copyfile(path, output / path.name)
@@ -206,28 +238,52 @@ def main():
     repo = PROJECT_ROOT.parent
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo).decode().strip()
     dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo).decode()
-    files = {p.name: {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
-             for p in output.iterdir() if p.name != "INCOMPLETE.json"}
-    manifest = {"package_version": "primary_package_v1", "status": "FULL" if args.full else "SMOKE",
-                "created_at_utc": datetime.now(UTC).isoformat(), "dataset": "N-BaIoT",
-                "dtype": "float64", "feature_order": list(n_baiot_feature_names()),
-                "label_mapping": {"benign": 0, "malicious": 1}, "fit_partition": "TRAIN",
-                "split_version": "primary_split_v1", "test_status": "SEALED",
-                "counts": counts, "class_counts": classes, "fine_class_counts": fine,
-                "membership_sha256": membership.hexdigest(), "files": files,
-                "implementation_sha256": implementation_hashes,
-                "environment": {"python": sys.version, "numpy": version("numpy"),
-                                "scikit-learn": version("scikit-learn")},
-                "sources": source_results, "contract_sha256": hashes,
-                "traversal_sha256": sha256_file(traversal_path), "code_revision": revision,
-                "dirty_worktree": dirty, "command": [sys.executable, *sys.argv],
-                "resolved_configuration": {"seeds": seeds, "chunk_size": args.chunk_size,
-                    "source_roots": {k: str(v) for k, v in roots.items()},
-                    "duplicate_policy": "retain all observations and original row weighting",
-                    "resampling": "none", "threshold": 0.5, "protocol": "primary_experiments_v1"},
-                "resources_preflight": resources, "location_at_creation": str(output),
-                "roundtrip_tolerance": {"raw_float64": 0, "scaled_atol": 1e-12,
-                                        "scaled_rtol": 1e-12}}
+    files = {
+        p.name: {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
+        for p in output.iterdir()
+        if p.name != "INCOMPLETE.json"
+    }
+    manifest = {
+        "package_version": "primary_package_v1",
+        "status": "FULL" if args.full else "SMOKE",
+        "created_at_utc": datetime.now(UTC).isoformat(),
+        "dataset": "N-BaIoT",
+        "dtype": "float64",
+        "feature_order": list(n_baiot_feature_names()),
+        "label_mapping": {"benign": 0, "malicious": 1},
+        "fit_partition": "TRAIN",
+        "split_version": "primary_split_v1",
+        "test_status": "SEALED",
+        "counts": counts,
+        "class_counts": classes,
+        "fine_class_counts": fine,
+        "membership_sha256": membership.hexdigest(),
+        "files": files,
+        "implementation_sha256": implementation_hashes,
+        "environment": {
+            "python": sys.version,
+            "numpy": version("numpy"),
+            "scikit-learn": version("scikit-learn"),
+        },
+        "sources": source_results,
+        "contract_sha256": hashes,
+        "traversal_sha256": sha256_file(traversal_path),
+        "code_revision": revision,
+        "dirty_worktree": dirty,
+        "command": [sys.executable, *sys.argv],
+        "resolved_configuration": {
+            "seeds": seeds,
+            "chunk_size": args.chunk_size,
+            "source_roots": {k: str(v) for k, v in roots.items()},
+            "duplicate_policy": "retain all observations and original row weighting",
+            "resampling": "none",
+            "threshold": 0.5,
+            "protocol": "primary_experiments_v1",
+        },
+        "resources_preflight": resources,
+        "location_at_creation": str(output),
+        "roundtrip_tolerance": {"raw_float64": 0, "scaled_atol": 1e-12, "scaled_rtol": 1e-12},
+    }
     write_json(output / "manifest.json", manifest)
     (output / "INCOMPLETE.json").unlink()
     print(f"COMPLETE {output}; membership={membership.hexdigest()}", flush=True)

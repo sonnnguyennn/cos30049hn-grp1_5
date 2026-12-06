@@ -14,17 +14,21 @@ ML = Path(__file__).resolve().parents[1]
 SOURCES = {
     "kaggle_secondary_runner.py": "src/iotguard/experiments/kaggle_secondary_v2.py",
     "vendor/bot_iot_package_v2.py": "src/iotguard/data/bot_iot_package_v2.py",
-    "protocols/bot_iot_secondary_kaggle_baseline_v1.md": ("docs/protocols/"
-        "bot_iot_secondary_kaggle_baseline_v1.md"),
-    "protocols/bot_iot_secondary_experiment_v2.md": ("docs/protocols/"
-        "bot_iot_secondary_experiment_v2.md"),
+    "protocols/bot_iot_secondary_kaggle_baseline_v1.md": (
+        "docs/protocols/bot_iot_secondary_kaggle_baseline_v1.md"
+    ),
+    "protocols/bot_iot_secondary_experiment_v2.md": (
+        "docs/protocols/bot_iot_secondary_experiment_v2.md"
+    ),
     "contracts/bot_iot_secondary_ml_v2.json": "artifacts/contracts/bot_iot_secondary_ml_v2.json",
     "README.md": "docs/experiments/kaggle_bot_iot_secondary_v2.md",
     "requirements.txt": "notebooks/kaggle/bot_iot_secondary_v2/requirements.txt",
-    "01_Bot_IoT_Secondary_Smoke.ipynb": ("notebooks/kaggle/bot_iot_secondary_v2/"
-        "01_Bot_IoT_Secondary_Smoke.ipynb"),
-    "02_Bot_IoT_Secondary_Full.ipynb": ("notebooks/kaggle/bot_iot_secondary_v2/"
-        "02_Bot_IoT_Secondary_Full.ipynb"),
+    "01_Bot_IoT_Secondary_Smoke.ipynb": (
+        "notebooks/kaggle/bot_iot_secondary_v2/01_Bot_IoT_Secondary_Smoke.ipynb"
+    ),
+    "02_Bot_IoT_Secondary_Full.ipynb": (
+        "notebooks/kaggle/bot_iot_secondary_v2/02_Bot_IoT_Secondary_Full.ipynb"
+    ),
 }
 
 

@@ -16,7 +16,9 @@ try {
     [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
     $env:PYTHONIOENCODING = 'utf-8'
     $revision = & git rev-parse --verify ($Branch + '^{commit}')
-    if ($LASTEXITCODE -ne 0) { throw "Unknown branch or revision: $Branch" }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Unknown branch or revision: $Branch"
+    }
     $safeBranch = $Branch -replace '[^a-zA-Z0-9._-]', '_'
     $destination = Join-Path $OutputDirectory $safeBranch
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
@@ -30,7 +32,9 @@ try {
         foreach ($format in @('html', 'text')) {
             $extension = if ($format -eq 'text') { 'txt' } else { 'html' }
             $output = & gitinspector @common "--file-types=$($profiles[$profile])" "--format=$format" $repository
-            if ($LASTEXITCODE -ne 0) { throw "gitinspector failed: $profile / $format" }
+            if ($LASTEXITCODE -ne 0) {
+                throw "gitinspector failed: $profile / $format"
+            }
             $output | Set-Content -Encoding UTF8 -Path (Join-Path $destination "$profile.$extension")
         }
     }

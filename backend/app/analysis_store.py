@@ -37,9 +37,18 @@ def save_analysis(report):
                    (created_at, file_name, mode, rows, benign, malicious, model_id,
                     processing_ms, summary_json, report_filename)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (created_at, summary["file_name"], summary["mode"], summary["rows"],
-                 summary["benign"], summary["malicious"], summary["model"]["id"],
-                 summary["processing_ms"], json.dumps(summary, allow_nan=False), filename),
+                (
+                    created_at,
+                    summary["file_name"],
+                    summary["mode"],
+                    summary["rows"],
+                    summary["benign"],
+                    summary["malicious"],
+                    summary["model"]["id"],
+                    summary["processing_ms"],
+                    json.dumps(summary, allow_nan=False),
+                    filename,
+                ),
             )
             db.commit()
             return cursor.lastrowid
@@ -59,8 +68,14 @@ def list_analyses(limit=10, offset=0):
             (limit, offset),
         ).fetchall()
     return {
-        "items": [{"id": row["id"], "created_at": row["created_at"],
-                   "summary": json.loads(row["summary_json"])} for row in rows],
+        "items": [
+            {
+                "id": row["id"],
+                "created_at": row["created_at"],
+                "summary": json.loads(row["summary_json"]),
+            }
+            for row in rows
+        ],
         "total": total,
     }
 

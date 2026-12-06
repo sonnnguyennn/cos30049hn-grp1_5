@@ -60,8 +60,8 @@ def safe_paths(paths):
             or any(ord(c) < 32 for c in name)
             or path.parts[0] not in {"repository", "received"}
             or any(
-                p in {".", ".."} or p.endswith((".", " "))
-                or p.split(".", 1)[0].upper() in RESERVED for p in path.parts
+                p in {".", ".."} or p.endswith((".", " ")) or p.split(".", 1)[0].upper() in RESERVED
+                for p in path.parts
             )
             or name.casefold() in seen
         ):
@@ -81,14 +81,15 @@ def sampling_identity(data, sampling):
     length = int.from_bytes(data[8:start], "little")
     if length > 65536 or start + length > len(data):
         raise ValueError("Invalid sampling array header length")
-    header = ast.literal_eval(data[start:start + length].decode("latin1").strip())
+    header = ast.literal_eval(data[start : start + length].decode("latin1").strip())
     if (
-        header.get("descr") != "<i8" or header.get("fortran_order") is not False
+        header.get("descr") != "<i8"
+        or header.get("fortran_order") is not False
         or header.get("shape") != (sampling["rows"],)
         or len(data) - start - length != sampling["rows"] * 8
     ):
         raise ValueError("Sampling array representation/count mismatch")
-    value = hashlib.sha256(memoryview(data)[start + length:]).hexdigest()
+    value = hashlib.sha256(memoryview(data)[start + length :]).hexdigest()
     if value != sampling["indices_sha256"]:
         raise ValueError("Sampling contents hash differs from original result")
     return value
@@ -151,8 +152,12 @@ def build_archive(repo, revision, received, inventory_path, output, release_path
             if name.endswith("/train_sample_indices.npy"):
                 sampling = result["resolved_configuration"]["parameters"]["train_sampling"]
                 metadata["array_contents_sha256"] = sampling_identity(data, sampling)
-        add("repository/" + name, data, {"kind": "git_blob", "revision": revision,
-                                       "path": name, "oid": oid}, metadata)
+        add(
+            "repository/" + name,
+            data,
+            {"kind": "git_blob", "revision": revision, "path": name, "oid": oid},
+            metadata,
+        )
         if is_payload(name):
             removed[name] = files["repository/" + name]
 
@@ -166,8 +171,15 @@ def build_archive(repo, revision, received, inventory_path, output, release_path
         peer = files.get("repository/ml/experiments/" + name)
         if peer and peer["sha256"] != expected["sha256"]:
             raise ValueError(f"Received evidence differs from Git snapshot: {name}")
-        add("received/" + name, data, {"kind": "received_inventory", "path": name,
-                                    "inventory_sha256": hashlib.sha256(inventory_raw).hexdigest()})
+        add(
+            "received/" + name,
+            data,
+            {
+                "kind": "received_inventory",
+                "path": name,
+                "inventory_sha256": hashlib.sha256(inventory_raw).hexdigest(),
+            },
+        )
     safe_paths(files)
     if not removed:
         raise ValueError("Snapshot contains no payloads to migrate")
@@ -183,20 +195,29 @@ def build_archive(repo, revision, received, inventory_path, output, release_path
                         "reported_sha256": run.get("model_sha256"),
                         "reason": "Estimator absent from source Git snapshot; not archived",
                     }
-    manifest = {"schema_version": "experiment_payload_archive_v1",
-                "source_git_revision": revision, "files": files}
+    manifest = {
+        "schema_version": "experiment_payload_archive_v1",
+        "source_git_revision": revision,
+        "files": files,
+    }
     manifest_raw = json_bytes(manifest)
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         z.writestr("manifest.json", manifest_raw)
         for sha, data in sorted(blobs.items()):
             z.writestr("blobs/" + sha, data)
     release = {
-        "schema_version": "experiment_payload_release_v1", "custody": "LOCAL_ONLY_NOT_PUBLISHED",
+        "schema_version": "experiment_payload_release_v1",
+        "custody": "LOCAL_ONLY_NOT_PUBLISHED",
         "source_git_revision": revision,
-        "archive": {"filename": output.name, "bytes": output.stat().st_size,
-                    "sha256": digest_file(output)},
+        "archive": {
+            "filename": output.name,
+            "bytes": output.stat().st_size,
+            "sha256": digest_file(output),
+        },
         "manifest_sha256": hashlib.sha256(manifest_raw).hexdigest(),
-        "logical_files": len(files), "unique_blobs": len(blobs), "payloads": removed,
+        "logical_files": len(files),
+        "unique_blobs": len(blobs),
+        "payloads": removed,
         "received_inventory_sha256": hashlib.sha256(inventory_raw).hexdigest(),
         "missing_clustering_estimators": missing_models,
     }
@@ -209,8 +230,10 @@ def verify_archive(archive, release):
     identity = release["archive"]
     if release.get("schema_version") != "experiment_payload_release_v1":
         raise ValueError("Unsupported release descriptor")
-    if (Path(archive).stat().st_size != identity["bytes"]
-            or digest_file(archive) != identity["sha256"]):
+    if (
+        Path(archive).stat().st_size != identity["bytes"]
+        or digest_file(archive) != identity["sha256"]
+    ):
         raise ValueError("Archive checksum/size mismatch")
     with zipfile.ZipFile(archive) as z:
         names = z.namelist()
@@ -222,8 +245,10 @@ def verify_archive(archive, release):
         if hashlib.sha256(raw).hexdigest() != release["manifest_sha256"]:
             raise ValueError("Archive manifest checksum mismatch")
         manifest = read_json(raw)
-        if (manifest.get("schema_version") != "experiment_payload_archive_v1"
-                or manifest["source_git_revision"] != release["source_git_revision"]):
+        if (
+            manifest.get("schema_version") != "experiment_payload_archive_v1"
+            or manifest["source_git_revision"] != release["source_git_revision"]
+        ):
             raise ValueError("Archive provenance mismatch")
         files = manifest["files"]
         safe_paths(files)
@@ -239,8 +264,11 @@ def verify_archive(archive, release):
             raise ValueError("ZIP payload coverage mismatch")
         if len(files) != release["logical_files"] or len(expected) != release["unique_blobs"]:
             raise ValueError("Release file/blob counts differ")
-        payloads = {p.removeprefix("repository/"): e for p, e in files.items()
-                    if p.startswith("repository/") and is_payload(p.removeprefix("repository/"))}
+        payloads = {
+            p.removeprefix("repository/"): e
+            for p, e in files.items()
+            if p.startswith("repository/") and is_payload(p.removeprefix("repository/"))
+        }
         if release["payloads"] != payloads:
             raise ValueError("Release payload mapping mismatch")
         for name in names:
@@ -265,8 +293,9 @@ def restore_archive(archive, release, output):
     if output.exists() or output.is_symlink():
         raise ValueError("Restore destination must not exist")
     for parent in output.parents:
-        if parent.is_symlink() or (parent.exists() and getattr(
-                parent.lstat(), "st_file_attributes", 0) & 0x400):
+        if parent.is_symlink() or (
+            parent.exists() and getattr(parent.lstat(), "st_file_attributes", 0) & 0x400
+        ):
             raise ValueError("Restore parent must not be a symlink/junction")
     if not output.parent.is_dir() or output.resolve().is_relative_to(ROOT):
         raise ValueError("Restore into an existing parent outside the checkout")
@@ -284,10 +313,15 @@ def restore_archive(archive, release, output):
                     dest.write(block)
             if size != entry["bytes"] or h.hexdigest() != entry["sha256"]:
                 raise ValueError(f"Restored payload checksum mismatch: {name}")
-    receipt = {"status": "RESTORE_COMPLETE", "archive_sha256": release["archive"]["sha256"],
-               "source_git_revision": manifest["source_git_revision"],
-               "files_verified": len(manifest["files"]), "models_loaded": False,
-               "classifiers_fitted": False, "TEST_opened": False}
+    receipt = {
+        "status": "RESTORE_COMPLETE",
+        "archive_sha256": release["archive"]["sha256"],
+        "source_git_revision": manifest["source_git_revision"],
+        "files_verified": len(manifest["files"]),
+        "models_loaded": False,
+        "classifiers_fitted": False,
+        "TEST_opened": False,
+    }
     with (output / "restore_receipt.json").open("xb") as stream:
         stream.write(json_bytes(receipt))
     return receipt
@@ -311,8 +345,9 @@ def main():
             p.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "build":
-        result = build_archive(args.repo, args.revision, args.received, args.inventory,
-                               args.archive, args.release)
+        result = build_archive(
+            args.repo, args.revision, args.received, args.inventory, args.archive, args.release
+        )
         result = {k: result[k] for k in ("archive", "logical_files", "unique_blobs")}
     else:
         release = read_json(args.release.read_bytes())

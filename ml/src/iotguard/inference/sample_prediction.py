@@ -54,8 +54,11 @@ def sample_predictions(package_root, model_path, *, per_class=67):
 
     predict, model_summary = load_predictor(model_path, contract)
     probabilities = np.asarray(predict(encoded))
-    if (probabilities.shape != (len(chosen),) or not np.isfinite(probabilities).all()
-            or np.any((probabilities < 0) | (probabilities > 1))):
+    if (
+        probabilities.shape != (len(chosen),)
+        or not np.isfinite(probabilities).all()
+        or np.any((probabilities < 0) | (probabilities > 1))
+    ):
         raise ValueError("Model returned invalid probabilities")
     predictions = (probabilities >= 0.5).astype(np.uint8)
     actual = y[chosen]
@@ -120,12 +123,19 @@ def export_samples(directory, inputs, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package", type=Path, default=DEFAULT_PACKAGE,
-                        help="Original G3B directory (default: ../g3b_primary_v1 from repo)")
-    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL,
-                        help="Frozen XGBoost model.json; checksum must match")
-    parser.add_argument("--per-class", type=int, default=3, choices=range(1, 101),
-                        metavar="1..100")
+    parser.add_argument(
+        "--package",
+        type=Path,
+        default=DEFAULT_PACKAGE,
+        help="Original G3B directory (default: ../g3b_primary_v1 from repo)",
+    )
+    parser.add_argument(
+        "--model",
+        type=Path,
+        default=DEFAULT_MODEL,
+        help="Frozen XGBoost model.json; checksum must match",
+    )
+    parser.add_argument("--per-class", type=int, default=3, choices=range(1, 101), metavar="1..100")
     parser.add_argument("--out", type=Path, help="New directory for JSON/CSV inputs and results")
     args = parser.parse_args()
     if args.out is not None and args.out.exists():
@@ -141,9 +151,11 @@ def main():
     print(f"Model: {report['selected_run_id']} | VALIDATION | threshold = 0.5")
     print("Sample  Actual      Predicted   P(malicious)  Result")
     for row in report["samples"]:
-        print(f"{row['sample']:>6}  {row['actual_label']:<10}  {row['predicted_label']:<10}  "
-              f"{row['probability_malicious']:>12.8f}  "
-              f"{'correct' if row['correct'] else 'MISCLASSIFIED'}")
+        print(
+            f"{row['sample']:>6}  {row['actual_label']:<10}  {row['predicted_label']:<10}  "
+            f"{row['probability_malicious']:>12.8f}  "
+            f"{'correct' if row['correct'] else 'MISCLASSIFIED'}"
+        )
     print(f"{report['correct_samples']}/{report['total_samples']} sample predictions correct.")
     print(report["note"])
     if args.out is not None:

@@ -49,10 +49,16 @@ def benchmark(predictor, short_rows, long_rows):
                 predictor.predict(batch)
                 times.append(perf_counter_ns() - before)
         p50, p95 = np.percentile(times, [50, 95], method="linear") / 1_000_000
-        results.append({"batch_size": size, "measured_calls": len(times),
-                        "warmup_calls": BENCHMARK_ROUNDS * WARMUP_CALLS_PER_ROUND,
-                        "p50_ms_per_call": float(p50), "p95_ms_per_call": float(p95),
-                        "rows_per_second": size * len(times) * 1_000_000_000 / sum(times)})
+        results.append(
+            {
+                "batch_size": size,
+                "measured_calls": len(times),
+                "warmup_calls": BENCHMARK_ROUNDS * WARMUP_CALLS_PER_ROUND,
+                "p50_ms_per_call": float(p50),
+                "p95_ms_per_call": float(p95),
+                "rows_per_second": size * len(times) * 1_000_000_000 / sum(times),
+            }
+        )
     return {"started_at": started, "batches": results}
 
 
@@ -75,14 +81,21 @@ def serve(address):
         if hashlib.sha256(raw).hexdigest() == VALIDATION_30_SHA256:
             approved_fixture = json.loads(raw)
         else:
-            print("Ignoring validation-30.json because its hash differs from the approved fixture.", file=sys.stderr)
+            print(
+                "Ignoring validation-30.json because its hash differs from the approved fixture.",
+                file=sys.stderr,
+            )
     try:
         hardware = Path("/sys/firmware/devicetree/base/model").read_text().strip("\0\n")
     except OSError:
         hardware = platform.machine()
     token = secrets.token_hex(16)
-    device = {"device": platform.node(), "address": address,
-              "model_sha256": predictor.model_sha256, "model_id": predictor.model_id}
+    device = {
+        "device": platform.node(),
+        "address": address,
+        "model_sha256": predictor.model_sha256,
+        "model_id": predictor.model_id,
+    }
     busy = Lock()
 
     @lru_cache(maxsize=128)
@@ -128,7 +141,9 @@ def serve(address):
                 return
             use_validation_30 = bool(match and match[2])
             if use_validation_30 and approved_fixture is None:
-                self.json_response(422, {"message": "The approved VALIDATION fixture is unavailable."})
+                self.json_response(
+                    422, {"message": "The approved VALIDATION fixture is unavailable."}
+                )
                 return
             if not busy.acquire(blocking=False):
                 self.json_response(409, {"message": "Pi inference is busy. Try again."})
@@ -137,8 +152,9 @@ def serve(address):
                 if is_benchmark:
                     long_rows = approved_fixture["rows"] if approved_fixture is not None else None
                     metrics = benchmark(predictor, fixture["rows"], long_rows)
-                    self.json_response(200, {**metrics, **device, "hardware": hardware,
-                                             "xgboost_threads": 2})
+                    self.json_response(
+                        200, {**metrics, **device, "hardware": hardware, "xgboost_threads": 2}
+                    )
                 else:
                     self.json_response(200, predict_session(match[1], use_validation_30))
             finally:

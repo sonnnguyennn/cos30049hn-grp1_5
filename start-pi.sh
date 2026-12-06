@@ -2,13 +2,24 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-command -v tailscale >/dev/null || { echo "Tailscale is required on the Pi."; exit 1; }
+command -v tailscale >/dev/null || {
+    echo "Tailscale is required on the Pi."
+    exit 1
+}
 address="$(tailscale ip -4)"
-[[ -n "$address" ]] || { echo "Connect the Pi to Tailscale before running this script."; exit 1; }
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' ||
-    { echo "Pi requires Python 3.11 or newer."; exit 1; }
+[[ -n "$address" ]] || {
+    echo "Connect the Pi to Tailscale before running this script."
+    exit 1
+}
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || {
+    echo "Pi requires Python 3.11 or newer."
+    exit 1
+}
 requirements=backend/model/pi-requirements.txt
-[[ -f "$requirements" ]] || { echo "Extract the full submission ZIP on the Pi."; exit 1; }
+[[ -f "$requirements" ]] || {
+    echo "Extract the full submission ZIP on the Pi."
+    exit 1
+}
 if [[ ! -x .pi-venv/bin/python ]]; then
     python3 -m venv .pi-venv
 fi

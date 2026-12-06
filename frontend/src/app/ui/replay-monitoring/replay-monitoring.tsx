@@ -24,7 +24,11 @@ function readSessionId() {
 export default function ReplayMonitoring() {
   // The browser restores the per-tab ID after hydration. This component owns
   // subsequent selections, so the storage snapshot needs no event listener.
-  const savedId = useSyncExternalStore(subscribe, readSessionId, serverSessionId);
+  const savedId = useSyncExternalStore(
+    subscribe,
+    readSessionId,
+    serverSessionId,
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const id = selectedId ?? savedId;
   const [starting, setStarting] = useState(false);
@@ -61,9 +65,18 @@ export default function ReplayMonitoring() {
     <>
       <PiConnection onDeviceChange={setDevice} />
       {id ? (
-        <ReplaySession key={id} id={id} onNewSession={() => selectSession('')} />
+        <ReplaySession
+          key={id}
+          id={id}
+          onNewSession={() => selectSession('')}
+        />
       ) : (
-        <ReplayStartForm starting={starting} error={error} paired={!!device} onSubmit={start} />
+        <ReplayStartForm
+          starting={starting}
+          error={error}
+          paired={!!device}
+          onSubmit={start}
+        />
       )}
     </>
   );

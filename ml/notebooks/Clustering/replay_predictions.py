@@ -1,4 +1,5 @@
 """Regenerate a full run's predictions from saved configuration and model files."""
+
 import argparse
 import json
 from pathlib import Path
@@ -14,7 +15,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--package-dir", type=Path, help="Optional relocated copy of the SAME package")
+    parser.add_argument(
+        "--package-dir", type=Path, help="Optional relocated copy of the SAME package"
+    )
     args = parser.parse_args()
     run_dir = args.run_dir.resolve()
     cfg = read_config(run_dir / "configuration.json")
@@ -36,20 +39,38 @@ def main():
             if bundle["identity"] != identity or bundle["scaling"] != item["scaling"]:
                 raise ValueError("Model bundle mismatch")
             for split in ("TRAIN", "VALIDATION"):
-                target = args.output_dir / f'{item["run_id"]}_{split}_clusters.npy'
-                stats = save_predictions(package, bundle["estimator"], item["scaling"], split,
-                                         identity["partitions"][split]["shape"][0],
-                                         target, cfg["batch_size"])
-                original = np.load(run_dir / item["run_id"] / f"{split}_clusters.npy", mmap_mode="r")
+                target = args.output_dir / f"{item['run_id']}_{split}_clusters.npy"
+                stats = save_predictions(
+                    package,
+                    bundle["estimator"],
+                    item["scaling"],
+                    split,
+                    identity["partitions"][split]["shape"][0],
+                    target,
+                    cfg["batch_size"],
+                )
+                original = np.load(
+                    run_dir / item["run_id"] / f"{split}_clusters.npy", mmap_mode="r"
+                )
                 replayed = np.load(target, mmap_mode="r")
                 # Integer cluster IDs must reproduce exactly from this saved estimator.
-                equal = all(np.array_equal(original[start:start + cfg["batch_size"]],
-                                           replayed[start:start + cfg["batch_size"]])
-                            for start in range(0, len(original), cfg["batch_size"]))
+                equal = all(
+                    np.array_equal(
+                        original[start : start + cfg["batch_size"]],
+                        replayed[start : start + cfg["batch_size"]],
+                    )
+                    for start in range(0, len(original), cfg["batch_size"])
+                )
                 if not equal:
                     raise AssertionError(f"Replay mismatch: {item['run_id']} {split}")
-                receipt.append({"run_id": item["run_id"], "split": split,
-                                "exact_prediction_match": equal, **stats})
+                receipt.append(
+                    {
+                        "run_id": item["run_id"],
+                        "split": split,
+                        "exact_prediction_match": equal,
+                        **stats,
+                    }
+                )
     write_json(args.output_dir / "replay_receipt.json", receipt)
     print("Replay passed: all saved cluster assignments match exactly.")
 

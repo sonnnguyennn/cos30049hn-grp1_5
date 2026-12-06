@@ -53,17 +53,29 @@ export async function stopReplay(id: string): Promise<void> {
   await requestJson(`${sessionPath(id)}/stop`, { method: 'POST' });
 }
 
-export async function getReplayStatus(id: string, signal: AbortSignal): Promise<LiveStatus> {
-  const data = await requestJson(`${sessionPath(id)}/status`, { cache: 'no-store', signal });
+export async function getReplayStatus(
+  id: string,
+  signal: AbortSignal,
+): Promise<LiveStatus> {
+  const data = await requestJson(`${sessionPath(id)}/status`, {
+    cache: 'no-store',
+    signal,
+  });
   return data as LiveStatus;
 }
 
 export async function getReplayEvents(
-  id: string, afterSeq: number, limit: number, signal: AbortSignal,
+  id: string,
+  afterSeq: number,
+  limit: number,
+  signal: AbortSignal,
 ): Promise<EventPage> {
-  const data = await requestJson(`${sessionPath(id)}/events?after_seq=${afterSeq}&limit=${limit}`, {
-    cache: 'no-store',
-    signal,
-  });
+  const data = await requestJson(
+    `${sessionPath(id)}/events?after_seq=${afterSeq}&limit=${limit}`,
+    {
+      cache: 'no-store',
+      signal,
+    },
+  );
   return data as EventPage;
 }

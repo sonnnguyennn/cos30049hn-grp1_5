@@ -30,7 +30,9 @@ def load_predictor(artifacts):
 
 
 def build_batch(input_path, predictor, session_id):
-    return build_batch_from_data(json.loads(input_path.read_text(encoding="utf-8")), predictor, session_id)
+    return build_batch_from_data(
+        json.loads(input_path.read_text(encoding="utf-8")), predictor, session_id
+    )
 
 
 def build_batch_from_data(data, predictor, session_id):
@@ -68,7 +70,9 @@ def send_batch(backend_url, session_id, body):
     for attempt in range(1, ATTEMPTS + 1):
         connection = connection_type(url.hostname, url.port, timeout=10)
         try:
-            connection.request("POST", path, body=body, headers={"Content-Type": "application/json"})
+            connection.request(
+                "POST", path, body=body, headers={"Content-Type": "application/json"}
+            )
             response = connection.getresponse()
             response_body = response.read()
         except (OSError, http.client.HTTPException) as error:
@@ -96,19 +100,34 @@ def send_batch(backend_url, session_id, body):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend-url", required=True, help="Backend base URL, without /docs")
-    parser.add_argument("--session-id", required=True, help="Session ID copied from Start or Swagger")
-    parser.add_argument("--input", required=True, type=Path, help="JSON with feature_order and rows")
-    parser.add_argument("--artifacts", type=Path, help="Directory with predictor.py, model.json and freeze.json")
-    parser.add_argument("--output", type=Path, default=Path("event_batch.json"), help="New payload file")
+    parser.add_argument(
+        "--session-id", required=True, help="Session ID copied from Start or Swagger"
+    )
+    parser.add_argument(
+        "--input", required=True, type=Path, help="JSON with feature_order and rows"
+    )
+    parser.add_argument(
+        "--artifacts", type=Path, help="Directory with predictor.py, model.json and freeze.json"
+    )
+    parser.add_argument(
+        "--output", type=Path, default=Path("event_batch.json"), help="New payload file"
+    )
     args = parser.parse_args()
 
     backend_url = args.backend_url.strip().rstrip("/")
     session_id = args.session_id.strip()
     try:
         url = urlsplit(backend_url)
-        if (url.scheme not in ("http", "https") or not url.hostname
-                or url.username is not None or url.query or url.fragment):
-            raise ValueError("Use an HTTP(S) backend base URL without credentials, query or fragment")
+        if (
+            url.scheme not in ("http", "https")
+            or not url.hostname
+            or url.username is not None
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError(
+                "Use an HTTP(S) backend base URL without credentials, query or fragment"
+            )
         # Accessing port validates it before the payload is created.
         _ = url.port
         if not session_id:
@@ -119,20 +138,28 @@ def main():
         body = (json.dumps(batch, indent=2, allow_nan=False) + "\n").encode("utf-8")
         with args.output.open("xb") as output:
             output.write(body)
-        print(json.dumps({
-            "backend_url": backend_url,
-            "session_id": session_id,
-            "model_sha256": batch["model_sha256"],
-            "event_batch": str(args.output.resolve()),
-            "event_batch_sha256": hashlib.sha256(body).hexdigest(),
-        }), flush=True)
+        print(
+            json.dumps(
+                {
+                    "backend_url": backend_url,
+                    "session_id": session_id,
+                    "model_sha256": batch["model_sha256"],
+                    "event_batch": str(args.output.resolve()),
+                    "event_batch_sha256": hashlib.sha256(body).hexdigest(),
+                }
+            ),
+            flush=True,
+        )
 
         result = send_batch(backend_url, session_id, body)
         if result["accepted"] + result["duplicates"] != len(batch["events"]):
             raise RuntimeError("Backend counters do not account for every replay event")
         print(json.dumps(result))
     except FileExistsError:
-        parser.exit(1, f"Payload already exists at {args.output}. Use it to resend or choose a new output.\n")
+        parser.exit(
+            1,
+            f"Payload already exists at {args.output}. Use it to resend or choose a new output.\n",
+        )
     except (OSError, ImportError, RuntimeError, ValueError, TypeError, KeyError) as error:
         parser.exit(1, f"Replay sender: {error}\n")
 

@@ -1,6 +1,8 @@
 import type { DatasetSummary } from './dataset-summary';
 
-export default function DataQuality({ quality }: Pick<DatasetSummary, 'quality'>) {
+export default function DataQuality({
+  quality,
+}: Pick<DatasetSummary, 'quality'>) {
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-3xl bg-white p-4 sm:p-5">
       <h2 className="text-lg font-semibold text-gray-900">Data quality</h2>
@@ -12,7 +14,10 @@ export default function DataQuality({ quality }: Pick<DatasetSummary, 'quality'>
           </div>
         ))}
       </dl>
-      <p className="text-sm text-gray-600">Dataset totals and split counts are from the Assignment 2 final report, Tables 1 and A1.</p>
+      <p className="text-sm text-gray-600">
+        Dataset totals and split counts are from the Assignment 2 final report,
+        Tables 1 and A1.
+      </p>
     </section>
   );
 }

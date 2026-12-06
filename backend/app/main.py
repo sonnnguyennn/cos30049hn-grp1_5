@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
     await run_in_threadpool(init_db)
     yield
 
+
 app = FastAPI(title="IoTGuard API", lifespan=lifespan)
 register_live(app)
 app.include_router(pi_router)
@@ -48,13 +49,18 @@ app.add_middleware(
 CHUNK_BYTES = 64 * 1024
 MODEL_UNAVAILABLE_MESSAGE = "The prediction model is unavailable; contact the operator"
 
+
 class FileInfo(BaseModel):
     filename: str
     size_bytes: int
     content_type: str | None
 
-@app.get("/model/info", response_model=ModelInfo,
-         responses={503: {"description": "Frozen model unavailable"}})
+
+@app.get(
+    "/model/info",
+    response_model=ModelInfo,
+    responses={503: {"description": "Frozen model unavailable"}},
+)
 def get_model_info():
     """Describe the frozen model the backend serves (name, hash, 115-column input order)."""
     try:
@@ -90,7 +96,10 @@ def download_report(analysis_id: int):
     path = get_report(analysis_id)
     if path is None:
         raise HTTPException(404, "Analysis report not found")
-    return FileResponse(path, media_type="application/json", filename=f"analysis-{analysis_id}.json")
+    return FileResponse(
+        path, media_type="application/json", filename=f"analysis-{analysis_id}.json"
+    )
+
 
 @app.post("/files/inspect")
 async def inspect_file(file: UploadFile) -> FileInfo:
@@ -122,10 +131,15 @@ async def inspect_file(file: UploadFile) -> FileInfo:
     )
 
 
-@app.post("/predict", response_model=AnalysisResponse,
-          responses={400: {"description": "Invalid feature input"},
-                     413: {"description": "Upload exceeds limit"},
-                     503: {"description": "Frozen model unavailable"}})
+@app.post(
+    "/predict",
+    response_model=AnalysisResponse,
+    responses={
+        400: {"description": "Invalid feature input"},
+        413: {"description": "Upload exceeds limit"},
+        503: {"description": "Frozen model unavailable"},
+    },
+)
 async def predict_file(file: UploadFile):
     # Read in chunks so an oversized upload is rejected early.
     content = bytearray()

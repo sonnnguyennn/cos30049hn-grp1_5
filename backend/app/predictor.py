@@ -30,12 +30,22 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGED_MODEL = REPO_ROOT / "backend/model/model.json"
 PACKAGED_FREEZE = PACKAGED_MODEL.with_name("freeze.json")
 USE_PACKAGED_PATHS = PACKAGED_MODEL.is_file() or PACKAGED_FREEZE.is_file()
-FREEZE_PATH = Path(os.environ.get(
-    "IOTGUARD_FREEZE_PATH", PACKAGED_FREEZE if USE_PACKAGED_PATHS else
-    REPO_ROOT / "ml/artifacts/manifests/primary_model_freeze_20261105.json"))
-MODEL_PATH = Path(os.environ.get(
-    "IOTGUARD_MODEL_PATH", PACKAGED_MODEL if USE_PACKAGED_PATHS else
-    REPO_ROOT / "ml/experiments/xgb_frac1_seed42_lr01/model.json"))
+FREEZE_PATH = Path(
+    os.environ.get(
+        "IOTGUARD_FREEZE_PATH",
+        PACKAGED_FREEZE
+        if USE_PACKAGED_PATHS
+        else REPO_ROOT / "ml/artifacts/manifests/primary_model_freeze_20261105.json",
+    )
+)
+MODEL_PATH = Path(
+    os.environ.get(
+        "IOTGUARD_MODEL_PATH",
+        PACKAGED_MODEL
+        if USE_PACKAGED_PATHS
+        else REPO_ROOT / "ml/experiments/xgb_frac1_seed42_lr01/model.json",
+    )
+)
 
 
 def _sha256(path: Path) -> str:
@@ -54,9 +64,12 @@ class FrozenPredictor:
 
         freeze = json.loads(Path(freeze_path).read_text(encoding="utf-8"))
         contract = freeze["input_contract"]
-        if (contract["threshold"] != THRESHOLD or contract["input_view"] != "raw"
-                or contract["label_mapping"] != {"benign": 0, "malicious": 1}
-                or len(contract["feature_order"]) != N_FEATURES):
+        if (
+            contract["threshold"] != THRESHOLD
+            or contract["input_view"] != "raw"
+            or contract["label_mapping"] != {"benign": 0, "malicious": 1}
+            or len(contract["feature_order"]) != N_FEATURES
+        ):
             raise RuntimeError("Unsupported frozen input contract")
         if _sha256(Path(model_path)) != freeze["model"]["sha256"]:
             raise RuntimeError("Saved model does not match the team's frozen model")
@@ -101,8 +114,11 @@ class FrozenPredictor:
         """Predict raw rows. Returns aligned probabilities, predictions and labels."""
         encoded = self.validate(rows)
         probabilities = self.booster.predict(self._xgb.DMatrix(encoded, nthread=2))
-        if (probabilities.shape != (len(encoded),) or not np.isfinite(probabilities).all()
-                or np.any((probabilities < 0) | (probabilities > 1))):
+        if (
+            probabilities.shape != (len(encoded),)
+            or not np.isfinite(probabilities).all()
+            or np.any((probabilities < 0) | (probabilities > 1))
+        ):
             raise RuntimeError("Model returned invalid probabilities")
         malicious = probabilities >= THRESHOLD
         return {

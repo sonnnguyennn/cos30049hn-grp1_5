@@ -15,8 +15,9 @@ from iotguard.inference.sample_prediction import (
 @pytest.mark.parametrize("count", [0, 101, -1, True, 1.5])
 def test_invalid_sample_count_rejected_without_reading_data(tmp_path, count):
     with pytest.raises(ValueError, match="samples per class"):
-        sample_predictions(tmp_path / "missing-package", tmp_path / "missing-model",
-                           per_class=count)
+        sample_predictions(
+            tmp_path / "missing-package", tmp_path / "missing-model", per_class=count
+        )
 
 
 def test_substituted_model_rejected_before_dataset_access(tmp_path):

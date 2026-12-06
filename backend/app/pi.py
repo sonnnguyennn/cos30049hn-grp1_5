@@ -15,8 +15,14 @@ from pydantic import Field, ValidationError
 
 from .analyze_csv import load_model
 from .live import (
-    LiveError, create_session, fail_replay, get_status, ingest_events, note_replay_contact,
-    open_session, stop_session,
+    LiveError,
+    create_session,
+    fail_replay,
+    get_status,
+    ingest_events,
+    note_replay_contact,
+    open_session,
+    stop_session,
 )
 from .live_schemas import EventBatch, PACED_REPLAY_SIZE, SessionCreate, Strict
 
@@ -71,12 +77,21 @@ def _request(pair: Pair, method: str, path: str, *, timeout=4):
         connection.request(method, path, headers={"Authorization": f"Bearer {pair.code}"})
         response = connection.getresponse()
         if response.status == 401:
-            raise LiveError(409, "pi_code_rejected", "The Pi rejected the code. Connect again with its current code.")
+            raise LiveError(
+                409,
+                "pi_code_rejected",
+                "The Pi rejected the code. Connect again with its current code.",
+            )
         if response.status == 409:
-            raise LiveError(409, "pi_busy", "The Pi is busy. Try again when its current operation finishes.")
+            raise LiveError(
+                409, "pi_busy", "The Pi is busy. Try again when its current operation finishes."
+            )
         if response.status in (404, 422) and path.endswith("/validation-30"):
-            raise LiveError(409, "pi_validation_unavailable",
-                            "The Pi cannot play the approved 30 records. Extract the same complete ZIP on both devices.")
+            raise LiveError(
+                409,
+                "pi_validation_unavailable",
+                "The Pi cannot play the approved 30 records. Extract the same complete ZIP on both devices.",
+            )
         if response.status != 200:
             raise LiveError(502, "pi_request_failed", f"The Pi returned HTTP {response.status}.")
         result = response.read(MAX_REPLY_BYTES + 1)
@@ -84,8 +99,11 @@ def _request(pair: Pair, method: str, path: str, *, timeout=4):
             raise LiveError(502, "pi_invalid_response", "The Pi response exceeded its size limit.")
         return json.loads(result)
     except (OSError, HTTPException) as error:
-        raise LiveError(503, "pi_offline",
-                        "Cannot reach the Pi over Tailscale. Start the Pi service and use Connect Pi with its current code.") from error
+        raise LiveError(
+            503,
+            "pi_offline",
+            "Cannot reach the Pi over Tailscale. Start the Pi service and use Connect Pi with its current code.",
+        ) from error
     except (UnicodeError, ValueError) as error:
         raise LiveError(502, "pi_invalid_response", "The Pi returned invalid JSON.") from error
     finally:
@@ -96,11 +114,19 @@ def _check_device(pair: Pair) -> PiInfo:
     try:
         device = PiInfo.model_validate(_request(pair, "GET", "/v1/info"))
     except ValidationError as error:
-        raise LiveError(502, "pi_invalid_response", "The Pi returned invalid device information.") from error
+        raise LiveError(
+            502, "pi_invalid_response", "The Pi returned invalid device information."
+        ) from error
     if device.address != pair.address:
-        raise LiveError(502, "pi_invalid_response", "The Pi reported a different Tailscale address.")
+        raise LiveError(
+            502, "pi_invalid_response", "The Pi reported a different Tailscale address."
+        )
     if device.model_sha256 != load_model().model_sha256:
-        raise LiveError(409, "model_mismatch", "Pi model hash differs. Use the same submission ZIP on both devices.")
+        raise LiveError(
+            409,
+            "model_mismatch",
+            "Pi model hash differs. Use the same submission ZIP on both devices.",
+        )
     return device
 
 
@@ -144,20 +170,29 @@ def _receive_replay(session_id: str, *, pair: Pair | None = None):
     try:
         payload = EventBatch.model_validate(_request(pair, "POST", f"/v1/replay/{session_id}"))
     except ValidationError as error:
-        raise LiveError(502, "pi_invalid_response", "The Pi returned invalid replay predictions.") from error
+        raise LiveError(
+            502, "pi_invalid_response", "The Pi returned invalid replay predictions."
+        ) from error
     return ingest_events(session_id, payload)
 
 
 def _play_validation(pair: Pair, session_id: str):
     try:
-        payload = EventBatch.model_validate(_request(pair, "POST", f"/v1/replay/{session_id}/validation-30"))
-        if ([event.pi_seq for event in payload.events] != list(range(PACED_REPLAY_SIZE))
-                or len({event.event_id for event in payload.events}) != PACED_REPLAY_SIZE):
-            raise LiveError(502, "pi_invalid_response", "The Pi returned unexpected VALIDATION events.")
+        payload = EventBatch.model_validate(
+            _request(pair, "POST", f"/v1/replay/{session_id}/validation-30")
+        )
+        if [event.pi_seq for event in payload.events] != list(range(PACED_REPLAY_SIZE)) or len(
+            {event.event_id for event in payload.events}
+        ) != PACED_REPLAY_SIZE:
+            raise LiveError(
+                502, "pi_invalid_response", "The Pi returned unexpected VALIDATION events."
+            )
         note_replay_contact(session_id)
         for event in payload.events:
             sleep(REPLAY_INTERVAL_SECONDS)
-            ingest_events(session_id, payload.model_copy(update={"events": [event]}), paced_replay=True)
+            ingest_events(
+                session_id, payload.model_copy(update={"events": [event]}), paced_replay=True
+            )
     except ValidationError:
         fail_replay(session_id, "The Pi returned invalid replay predictions.")
     except LiveError as error:
@@ -165,7 +200,10 @@ def _play_validation(pair: Pair, session_id: str):
             fail_replay(session_id, error.message)
     except Exception:
         logging.getLogger(__name__).exception("Could not play VALIDATION session %s", session_id)
-        fail_replay(session_id, "Replay could not release predictions. Check the backend and start a new replay.")
+        fail_replay(
+            session_id,
+            "Replay could not release predictions. Check the backend and start a new replay.",
+        )
 
 
 @router.post("/replay", status_code=201)
@@ -197,9 +235,15 @@ def run_benchmark():
     try:
         result = PiBenchmark.model_validate(_request(pair, "POST", "/v1/benchmark", timeout=45))
     except ValidationError as error:
-        raise LiveError(502, "pi_invalid_response", "The Pi returned invalid benchmark metrics.") from error
+        raise LiveError(
+            502, "pi_invalid_response", "The Pi returned invalid benchmark metrics."
+        ) from error
     if result.address != device.address or result.model_sha256 != device.model_sha256:
-        raise LiveError(409, "model_mismatch", "The Pi model identity changed during the benchmark.")
+        raise LiveError(
+            409, "model_mismatch", "The Pi model identity changed during the benchmark."
+        )
     if [batch.batch_size for batch in result.batches] not in ([1, 3], [1, 3, 30]):
-        raise LiveError(502, "pi_invalid_response", "The Pi returned unexpected benchmark batch sizes.")
+        raise LiveError(
+            502, "pi_invalid_response", "The Pi returned unexpected benchmark batch sizes."
+        )
     return result

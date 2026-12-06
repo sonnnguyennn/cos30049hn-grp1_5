@@ -29,12 +29,8 @@ OUTPUT_PATH = AUDIT_DIR / "g3a_evidence_verification.json"
 DEFAULT_WORK_DIR = Path(r"E:\Document\iotguard_dataset_work\g3a_split_v1")
 EXPECTED_ROWS = 7_062_606
 EXPECTED_SOURCES = 89
-EXPECTED_G2_MANIFEST_SHA256 = (
-    "86f967843a32ee084c319986dee74772e93ecc43d0ad6159cac986318c9af687"
-)
-EXPECTED_TRAVERSAL_SHA256 = (
-    "599a3ecaa251e9f91e6a2124dee49ffd1fd0ecfc2c3499779caa59bfcfdf44bb"
-)
+EXPECTED_G2_MANIFEST_SHA256 = "86f967843a32ee084c319986dee74772e93ecc43d0ad6159cac986318c9af687"
+EXPECTED_TRAVERSAL_SHA256 = "599a3ecaa251e9f91e6a2124dee49ffd1fd0ecfc2c3499779caa59bfcfdf44bb"
 NAMESPACE = b"iotguard-primary-split-v1"
 DELIMITER = b"\x1f"
 UINT64_SPACE = 1 << 64
@@ -79,9 +75,7 @@ def independent_split(group_id: str) -> str:
     return "TEST"
 
 
-def update_digest(
-    digest: Any, source_id: str, row_index: int, group_id: str, split: str
-) -> None:
+def update_digest(digest: Any, source_id: str, row_index: int, group_id: str, split: str) -> None:
     encoded_source = source_id.encode("utf-8")
     digest.update(len(encoded_source).to_bytes(4, "big", signed=False))
     digest.update(encoded_source)
@@ -217,9 +211,7 @@ def main() -> int:
     g2_manifest = load_json(g2_manifest_path)
     g2a_evidence = load_json(AUDIT_DIR / "g2a_evidence_verification.json")
     checks: dict[str, bool] = {
-        "g2_reproducibility_manifest_hash_unchanged": sha256_file(
-            g2_manifest_path
-        )
+        "g2_reproducibility_manifest_hash_unchanged": sha256_file(g2_manifest_path)
         == EXPECTED_G2_MANIFEST_SHA256,
         "canonical_traversal_hash_unchanged": (
             sha256_file(TRAVERSAL_PATH) == EXPECTED_TRAVERSAL_SHA256
@@ -230,9 +222,7 @@ def main() -> int:
         ),
         "all_g2a_contract_artifact_hashes_unchanged": all(
             sha256_file(PROJECT_ROOT / relative_path) == expected_hash
-            for relative_path, expected_hash in g2_manifest[
-                "g2a_contract_artifact_sha256"
-            ].items()
+            for relative_path, expected_hash in g2_manifest["g2a_contract_artifact_sha256"].items()
         ),
         "primary_source_manifest_hashes_unchanged": (
             sha256_file(MANIFEST_DIR / "n_baiot_extracted_manifest.csv")
@@ -254,9 +244,9 @@ def main() -> int:
     if args.full:
         for examples in summary["golden_examples"].values():
             for example in examples:
-                golden_lookup[
-                    (example["source_logical_id"], example["source_data_row_index"])
-                ] = example
+                golden_lookup[(example["source_logical_id"], example["source_data_row_index"])] = (
+                    example
+                )
 
     database_path = args.work_dir / "g3a_verify.sqlite"
     connection = initialize_database(database_path)
@@ -407,9 +397,7 @@ def main() -> int:
     minimum_validation_fine = min(
         class_counts[("VALIDATION", "fine", label)] for label in levels["fine"]
     )
-    minimum_test_fine = min(
-        class_counts[("TEST", "fine", label)] for label in levels["fine"]
-    )
+    minimum_test_fine = min(class_counts[("TEST", "fine", label)] for label in levels["fine"])
     expected_counts = summary["class_counts"]
     recomputed_counts = {
         split: {
@@ -459,9 +447,7 @@ def main() -> int:
             "validation_benign_support_passes": (
                 class_counts[("VALIDATION", "fine", "benign")] >= 50_000
             ),
-            "test_benign_support_passes": (
-                class_counts[("TEST", "fine", "benign")] >= 50_000
-            ),
+            "test_benign_support_passes": (class_counts[("TEST", "fine", "benign")] >= 50_000),
             "maximum_fine_prevalence_drift_passes": maximum_fine_drift <= 0.25,
             "evaluation_group_overlap_zero": evaluation_overlap == 0,
             "duplicate_group_overlap_zero": duplicate_overlap == 0,
@@ -491,9 +477,7 @@ def main() -> int:
                 len({source for source, _, _ in source_counts}) == 89
                 and all_sources_have_all_splits
             ),
-            "source_metadata_unchanged": (
-                source_before == source_after == expected_source
-            ),
+            "source_metadata_unchanged": (source_before == source_after == expected_source),
             "no_final_model_preprocessor_or_row_split_files": not forbidden_outputs(),
         }
     )

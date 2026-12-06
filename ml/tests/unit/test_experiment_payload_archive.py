@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 SPEC = importlib.util.spec_from_file_location(
-    "experiment_payload_archive", Path(__file__).resolve().parents[2]
-    / "scripts" / "experiment_payload_archive.py",
+    "experiment_payload_archive",
+    Path(__file__).resolve().parents[2] / "scripts" / "experiment_payload_archive.py",
 )
 archive = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(archive)
@@ -26,12 +26,19 @@ def sha(data):
 
 def fixture_zip(tmp_path, *, extra=False, duplicate=False, bad_blob=False):
     data = b"not an executable model\x00immutable payload"
-    files = {p: {"sha256": sha(data), "bytes": len(data), "source": {"kind": "fixture"}}
-             for p in ["repository/ml/experiments/a/train_sample_indices.npy",
-                       "repository/ml/experiments/b/train_sample_indices.npy",
-                       "received/a/model.joblib"]}
-    manifest = {"schema_version": "experiment_payload_archive_v1",
-                "source_git_revision": "a" * 40, "files": files}
+    files = {
+        p: {"sha256": sha(data), "bytes": len(data), "source": {"kind": "fixture"}}
+        for p in [
+            "repository/ml/experiments/a/train_sample_indices.npy",
+            "repository/ml/experiments/b/train_sample_indices.npy",
+            "received/a/model.joblib",
+        ]
+    }
+    manifest = {
+        "schema_version": "experiment_payload_archive_v1",
+        "source_git_revision": "a" * 40,
+        "files": files,
+    }
     raw = archive.json_bytes(manifest)
     path = tmp_path / "payloads.zip"
     with zipfile.ZipFile(path, "x") as z:
@@ -42,12 +49,19 @@ def fixture_zip(tmp_path, *, extra=False, duplicate=False, bad_blob=False):
         if duplicate:
             with pytest.warns(UserWarning, match="Duplicate"):
                 z.writestr("manifest.json", raw)
-    release = {"schema_version": "experiment_payload_release_v1",
-               "source_git_revision": "a" * 40, "manifest_sha256": sha(raw),
-               "archive": {"bytes": path.stat().st_size, "sha256": archive.digest_file(path)},
-               "logical_files": 3, "unique_blobs": 1,
-               "payloads": {p.removeprefix("repository/"): e for p, e in files.items()
-                            if p.startswith("repository/")}}
+    release = {
+        "schema_version": "experiment_payload_release_v1",
+        "source_git_revision": "a" * 40,
+        "manifest_sha256": sha(raw),
+        "archive": {"bytes": path.stat().st_size, "sha256": archive.digest_file(path)},
+        "logical_files": 3,
+        "unique_blobs": 1,
+        "payloads": {
+            p.removeprefix("repository/"): e
+            for p, e in files.items()
+            if p.startswith("repository/")
+        },
+    }
     return path, release, data
 
 
@@ -68,7 +82,9 @@ def test_deduplicated_restore_keeps_exact_bytes_and_never_executes_models(tmp_pa
 @pytest.mark.parametrize("case", ["outer_hash", "inner_blob", "extra_entry", "duplicate_entry"])
 def test_tampering_fails_before_creating_destination(tmp_path, case):
     path, release, _ = fixture_zip(
-        tmp_path, extra=case == "extra_entry", duplicate=case == "duplicate_entry",
+        tmp_path,
+        extra=case == "extra_entry",
+        duplicate=case == "duplicate_entry",
         bad_blob=case == "inner_blob",
     )
     if case == "outer_hash":
@@ -79,13 +95,24 @@ def test_tampering_fails_before_creating_destination(tmp_path, case):
     assert not target.exists()
 
 
-@pytest.mark.parametrize("paths", [
-    ["received/../escape"], ["/received/absolute"], ["received/C:/absolute"],
-    ["received\\escape"], ["received/CON.json"], ["received/name."],
-    ["received/name "], ["received//file"], ["received/./file"],
-    ["received/ok\x00bad"], ["received/File", "received/file"],
-    ["received/file", "received/file/child"], ["other/file"],
-])
+@pytest.mark.parametrize(
+    "paths",
+    [
+        ["received/../escape"],
+        ["/received/absolute"],
+        ["received/C:/absolute"],
+        ["received\\escape"],
+        ["received/CON.json"],
+        ["received/name."],
+        ["received/name "],
+        ["received//file"],
+        ["received/./file"],
+        ["received/ok\x00bad"],
+        ["received/File", "received/file"],
+        ["received/file", "received/file/child"],
+        ["other/file"],
+    ],
+)
 def test_windows_traversal_alias_and_collision_paths_rejected(paths):
     with pytest.raises(ValueError):
         archive.safe_paths(paths)
@@ -135,10 +162,19 @@ def source_repo(tmp_path):
     indices = np.arange(5, dtype="<i8")
     np.save(run / "train_sample_indices.npy", indices)
     (run / "model.json").write_bytes(b'{"fixture":"never loaded"}')
-    result = {"run_id": "a", "code_revision": source, "package_manifest_sha256": "b" * 64,
-              "resolved_configuration": {"parameters": {"train_sampling": {
-                  "rows": len(indices), "indices_sha256": sha(indices.tobytes()),
-              }}}}
+    result = {
+        "run_id": "a",
+        "code_revision": source,
+        "package_manifest_sha256": "b" * 64,
+        "resolved_configuration": {
+            "parameters": {
+                "train_sampling": {
+                    "rows": len(indices),
+                    "indices_sha256": sha(indices.tobytes()),
+                }
+            }
+        },
+    }
     (run / "result.json").write_bytes(archive.json_bytes(result))
     git("add", ".")
     git("commit", "-m", "saved evidence")
@@ -147,11 +183,17 @@ def source_repo(tmp_path):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(file.read_bytes())
     (received / "a/model.joblib").write_bytes(b"original RF bytes; not deserialized")
-    inventory = {"status": "PASS", "files": {
-        p.relative_to(received).as_posix(): {"bytes": p.stat().st_size,
-                                            "sha256": archive.digest_file(p)}
-        for p in received.rglob("*") if p.is_file()
-    }}
+    inventory = {
+        "status": "PASS",
+        "files": {
+            p.relative_to(received).as_posix(): {
+                "bytes": p.stat().st_size,
+                "sha256": archive.digest_file(p),
+            }
+            for p in received.rglob("*")
+            if p.is_file()
+        },
+    }
     inventory_path = tmp_path / "inventory.json"
     inventory_path.write_bytes(archive.json_bytes(inventory))
     return repo, received, inventory_path, git
@@ -198,12 +240,14 @@ def test_missing_clustering_models_are_disclosed_not_invented(tmp_path, source_r
     path.write_bytes(archive.json_bytes([{"run_id": "k8", "model_sha256": "a" * 64}]))
     git("add", ".")
     git("commit", "-m", "clustering record without estimator")
-    release = archive.build_archive(repo, "HEAD", received, inventory,
-                                    tmp_path / "archive.zip", tmp_path / "release.json")
+    release = archive.build_archive(
+        repo, "HEAD", received, inventory, tmp_path / "archive.zip", tmp_path / "release.json"
+    )
     missing = release["missing_clustering_estimators"]
-    assert missing["ml/notebooks/Clustering/results/full/k8/model.joblib"][
-        "reported_sha256"
-    ] == "a" * 64
+    assert (
+        missing["ml/notebooks/Clustering/results/full/k8/model.joblib"]["reported_sha256"]
+        == "a" * 64
+    )
     manifest = archive.verify_archive(tmp_path / "archive.zip", release)
     assert not any(p.endswith("k8/model.joblib") for p in manifest["files"])
 

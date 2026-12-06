@@ -22,8 +22,9 @@ def package(monkeypatch):
     x = np.arange(12 * 115, dtype=np.float64).reshape(12, 115) / 7
     x[:, 35] *= -1
     y = np.asarray([0, 1] * 6, dtype=np.uint8)
-    metadata = np.array([(i, i + 100) for i in range(12)],
-                        dtype=[("source", "<u2"), ("row", "<u8")])
+    metadata = np.array(
+        [(i, i + 100) for i in range(12)], dtype=[("source", "<u2"), ("row", "<u8")]
+    )
 
     def load(partition, *, allow_test=False):
         assert partition == "TEST" and allow_test is True
@@ -76,8 +77,9 @@ def test_existing_output_preserved_and_invalid_count_writes_nothing(tmp_path, pa
 
 def test_metadata_export_matches_separate_ground_truth(tmp_path, package):
     destination = tmp_path / "export"
-    report = exporter.export_test_upload("unused", destination, rows=7, chunk_size=4,
-                                         include_metadata=True)
+    report = exporter.export_test_upload(
+        "unused", destination, rows=7, chunk_size=4, include_metadata=True
+    )
     assert report["includes_sample_metadata"] is True
     with (destination / "expected_labels.csv").open(newline="") as stream:
         labels = list(csv.DictReader(stream))
@@ -90,8 +92,10 @@ def test_metadata_export_matches_separate_ground_truth(tmp_path, package):
         for actual, metadata, expected in zip(
             values, data["sample_metadata"], selected, strict=True
         ):
-            assert metadata == {"sample_name": f"N-BaIoT TEST {expected['test_index']}",
-                                "ground_truth": expected["actual_label"]}
+            assert metadata == {
+                "sample_name": f"N-BaIoT TEST {expected['test_index']}",
+                "ground_truth": expected["actual_label"],
+            }
             assert actual[-2:] == [metadata["sample_name"], metadata["ground_truth"]]
 
 
@@ -102,8 +106,9 @@ def test_class_filter_uses_original_labels_and_indices(
 ):
     x, y, _ = package
     destination = tmp_path / "filtered"
-    report = exporter.export_test_upload("unused", destination, rows=rows,
-                                         traffic_class=traffic_class, include_metadata=True)
+    report = exporter.export_test_upload(
+        "unused", destination, rows=rows, traffic_class=traffic_class, include_metadata=True
+    )
     with (destination / "expected_labels.csv").open(newline="") as stream:
         labels = list(csv.DictReader(stream))
     indices = [int(row["test_index"]) for row in labels]
@@ -124,9 +129,17 @@ def test_insufficient_rows_of_requested_class_writes_nothing(tmp_path, package):
     assert not destination.exists()
 
 
-@pytest.mark.parametrize("kwargs", [{"rows": 0}, {"rows": True}, {"seed": -1},
-                                   {"chunk_size": 0}, {"chunk_size": 10001},
-                                   {"traffic_class": "unknown"}])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"rows": 0},
+        {"rows": True},
+        {"seed": -1},
+        {"chunk_size": 0},
+        {"chunk_size": 10001},
+        {"traffic_class": "unknown"},
+    ],
+)
 def test_invalid_options_rejected_before_package_access(tmp_path, kwargs):
     with pytest.raises(ValueError):
         exporter.export_test_upload(tmp_path / "missing", tmp_path / "out", **kwargs)
