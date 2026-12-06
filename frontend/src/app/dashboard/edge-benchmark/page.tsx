@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { runPiBenchmark, type PiBenchmark, type PiDevice } from '../pi-api';
+import CompletionToast from '@/app/ui/completion-toast';
 import PiConnection from '@/app/ui/pi-connection';
 import { primaryReplayButton, replayErrorMessage } from '@/app/ui/replay-monitoring/replay-ui';
 
@@ -19,13 +20,17 @@ export default function EdgeBenchmarkPage() {
   const [result, setResult] = useState<PiBenchmark | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
+  const [showCompletion, setShowCompletion] = useState(false);
+  const dismissCompletion = useCallback(() => setShowCompletion(false), []);
 
   async function run() {
     setRunning(true);
+    dismissCompletion();
     setError('');
     setResult(null);
     try {
       setResult(await runPiBenchmark());
+      setShowCompletion(true);
     } catch (reason) {
       setError(replayErrorMessage(reason));
     } finally {
@@ -35,6 +40,9 @@ export default function EdgeBenchmarkPage() {
 
   return (
     <main className="min-w-0 text-gray-900">
+      {showCompletion && (
+        <CompletionToast title="Benchmark complete" description="Results are ready." onClose={dismissCompletion} />
+      )}
       <section className="min-w-0 rounded-3xl bg-white p-4 sm:p-5">
         <h1 className="text-3xl font-semibold">Edge Benchmark</h1>
         <PiConnection onDeviceChange={setDevice} />
@@ -47,8 +55,8 @@ export default function EdgeBenchmarkPage() {
             <button className={primaryReplayButton} onClick={() => void run()} disabled={!device || running}>
               {running ? 'Benchmark running…' : 'Run benchmark'}
             </button>
-            <span role="status" className={result ? 'text-sm text-[#0E5F4D]' : 'text-sm text-gray-700'}>
-              {running ? 'Measuring inference on the Pi.' : result ? 'Benchmark complete. Results are ready.' : null}
+            <span role="status" className="text-sm text-gray-700">
+              {running && 'Measuring inference on the Pi.'}
             </span>
           </div>
           {error && <p role="alert" className="mt-3 text-rose-800">{error}</p>}

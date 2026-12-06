@@ -1,26 +1,29 @@
 "use client";
 
-import { useId, useState, type SubmitEvent } from "react";
+import { useCallback, useId, useState, type SubmitEvent } from "react";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import CompletionToast from "@/app/ui/completion-toast";
 import { API_URL } from "@/app/dashboard/api";
 import type { Analysis } from "./types";
 
 type Props = {
-    completedRows?: number;
     error: string;
     setResult: (result: Analysis | null) => void;
     setError: (error: string) => void;
 }
 
-export default function InputPrediction({ completedRows, error, setResult, setError }: Props) {
+export default function InputPrediction({ error, setResult, setError }: Props) {
     const fileInputId = useId();
     const [file, setFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
+    const [completedRows, setCompletedRows] = useState<number | null>(null);
+    const dismissCompletion = useCallback(() => setCompletedRows(null), []);
 
     async function analyze(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!file || loading) return;
         setLoading(true);
+        dismissCompletion();
         setResult(null);
         setError("");
 
@@ -38,6 +41,7 @@ export default function InputPrediction({ completedRows, error, setResult, setEr
                 );
             }
             setResult(data);
+            setCompletedRows(data.summary.rows);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Cannot contact the API");
         } finally {
@@ -46,6 +50,13 @@ export default function InputPrediction({ completedRows, error, setResult, setEr
     }
     return (
         <section className="flex min-w-0 flex-col gap-4 rounded-3xl bg-white p-4 sm:p-5">
+            {completedRows !== null && (
+                <CompletionToast
+                    title="Analysis complete"
+                    description={`${completedRows.toLocaleString()} ${completedRows === 1 ? "record" : "records"} processed.`}
+                    onClose={dismissCompletion}
+                />
+            )}
             <h2 className="text-xl font-semibold text-gray-900">Manual analysis</h2>
             <div className="grid min-w-0 items-start gap-4 @min-[46rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                 <section aria-labelledby={`${fileInputId}-help`} className="space-y-2 text-gray-700">
@@ -65,6 +76,7 @@ export default function InputPrediction({ completedRows, error, setResult, setEr
                                 disabled={loading}
                                 onChange={(event) => {
                                     setFile(event.target.files?.[0] ?? null);
+                                    dismissCompletion();
                                     setResult(null);
                                     setError("");
                                 }}
@@ -94,11 +106,6 @@ export default function InputPrediction({ completedRows, error, setResult, setEr
                             >
                                 {loading ? "Analyzing..." : "Run analysis"}
                             </button>
-                            <span role="status" className="text-sm text-[#0E5F4D]">
-                                {completedRows !== undefined && (
-                                    <>Analysis complete. {completedRows.toLocaleString()} {completedRows === 1 ? "record" : "records"} processed.</>
-                                )}
-                            </span>
                         </div>
                     </form>
                     {error && <p role="alert" className="mt-3 text-rose-800">{error}</p>}

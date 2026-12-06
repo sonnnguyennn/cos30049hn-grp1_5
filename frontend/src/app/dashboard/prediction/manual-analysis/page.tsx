@@ -10,7 +10,7 @@ export default function Page() {
 
     return (
         <main className="@container grid min-w-0 gap-4">
-            <InputPrediction completedRows={result?.summary.rows} error={error} setResult={setResult} setError={setError} />
+            <InputPrediction error={error} setResult={setResult} setError={setError} />
             <ManualResults result={result} />
         </main>
     );
