@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import SideNav from "../ui/dashboard/sidenav";
-import { createTheme, ThemeProvider } from "@mui/material/styles";
+import SideNav from '../ui/dashboard/sidenav';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 const theme = createTheme({
-  typography: { fontFamily: "var(--font-inter), Arial, sans-serif" },
+  typography: { fontFamily: 'var(--font-inter), Arial, sans-serif' },
 });
 
 export default function Layout({ children }: { children: React.ReactNode }) {

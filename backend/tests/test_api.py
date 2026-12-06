@@ -10,14 +10,16 @@ from backend.app.main import app
 
 
 def input_file():
-    return json.dumps({"feature_order": analyzer.feature_names(), "rows": [[0]*115]}).encode()
+    return json.dumps({"feature_order": analyzer.feature_names(), "rows": [[0] * 115]}).encode()
 
 
 @pytest.mark.parametrize("failure", [FileNotFoundError("private/path"), RuntimeError("tampered")])
 def test_resource_failure_is_503_without_path_disclosure(monkeypatch, failure):
     content = input_file()
+
     def fail():
         raise failure
+
     monkeypatch.setattr(analyzer, "load_model", fail)
     response = TestClient(app).post("/predict", files={"file": ("data.json", content)})
     assert response.status_code == 503
@@ -26,7 +28,9 @@ def test_resource_failure_is_503_without_path_disclosure(monkeypatch, failure):
 
 def test_openapi_declares_success_schema():
     schema = app.openapi()["paths"]["/predict"]["post"]["responses"]
-    assert schema["200"]["content"]["application/json"]["schema"]["$ref"].endswith("AnalysisResponse")
+    assert schema["200"]["content"]["application/json"]["schema"]["$ref"].endswith(
+        "AnalysisResponse"
+    )
     assert {"400", "413", "503"} <= schema.keys()
 
 
@@ -101,7 +105,9 @@ def test_model_info_matches_prediction_summary(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "REPORT_DIR", tmp_path / "reports")
     with TestClient(app) as client:
         info = client.get("/model/info").json()
-        summary = client.post("/predict", files={"file": ("data.json", input_file())}).json()["summary"]
+        summary = client.post("/predict", files={"file": ("data.json", input_file())}).json()[
+            "summary"
+        ]
     assert summary["model"]["id"] == info["model_id"]
     assert summary["model"]["sha256"] == info["model_sha256"]
     assert summary["features"] == info["feature_count"]
@@ -119,10 +125,13 @@ def test_model_info_resource_failure_is_503_without_path_disclosure(monkeypatch,
 
     def fail():
         raise failure
+
     monkeypatch.setattr(main_module, "load_model", fail)
     response = TestClient(app).get("/model/info")
     assert response.status_code == 503
-    assert response.json() == {"detail": "The prediction model is unavailable; contact the operator"}
+    assert response.json() == {
+        "detail": "The prediction model is unavailable; contact the operator"
+    }
     assert "private" not in response.text and "tampered" not in response.text
 
 
@@ -138,4 +147,3 @@ def test_model_info_with_tampered_model_file_is_503(tmp_path, monkeypatch):
         predictor.get_predictor.cache_clear()
     assert response.status_code == 503
     assert "private-model" not in response.text
-

@@ -1,4 +1,5 @@
 """Fetch the configured dataset package only when the local copy is missing."""
+
 import os
 import re
 import shutil
@@ -39,12 +40,19 @@ def extract_archive(archive_path, destination):
             members = archive.infolist()
             for member in members:
                 path = PurePosixPath(member.filename)
-                if (path.is_absolute() or ".." in path.parts or "\\" in member.filename
-                        or ":" in member.filename or stat.S_ISLNK(member.external_attr >> 16)):
+                if (
+                    path.is_absolute()
+                    or ".." in path.parts
+                    or "\\" in member.filename
+                    or ":" in member.filename
+                    or stat.S_ISLNK(member.external_attr >> 16)
+                ):
                     raise ValueError("The downloaded ZIP contains an unsafe path.")
             required = sum(member.file_size for member in members)
             if required > shutil.disk_usage(destination).free:
-                raise OSError(f"Need {required / 2**30:.1f} GiB of free space to unpack the dataset.")
+                raise OSError(
+                    f"Need {required / 2**30:.1f} GiB of free space to unpack the dataset."
+                )
             for member in members:
                 if not member.is_dir():
                     print("Extracting", member.filename, flush=True)
@@ -60,7 +68,9 @@ def extract_archive(archive_path, destination):
                     print("Extracting", member.name, flush=True)
                 archive.extract(member, destination, filter="data")
     except tarfile.ReadError as error:
-        raise ValueError("The Drive file must be a ZIP or tar archive of the full dataset package.") from error
+        raise ValueError(
+            "The Drive file must be a ZIP or tar archive of the full dataset package."
+        ) from error
 
 
 def prepare_package(cfg, drive_url):
@@ -70,22 +80,31 @@ def prepare_package(cfg, drive_url):
         print("Using local dataset package at", target, flush=True)
         return target
     if target.exists():
-        raise FileExistsError(f"{target} exists without primary_package.py. "
-                              "Move the incomplete folder aside before running again.")
+        raise FileExistsError(
+            f"{target} exists without primary_package.py. "
+            "Move the incomplete folder aside before running again."
+        )
     if not drive_url:
-        raise FileNotFoundError("The dataset is missing locally. Set drive_url in experiment_config.json.")
+        raise FileNotFoundError(
+            "The dataset is missing locally. Set drive_url in experiment_config.json."
+        )
     kind, url = drive_source(drive_url.strip())
     try:
         import gdown
     except ModuleNotFoundError as error:
-        raise ModuleNotFoundError("Install the updated requirements.txt in your notebook environment.") from error
+        raise ModuleNotFoundError(
+            "Install the updated requirements.txt in your notebook environment."
+        ) from error
 
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".dataset-download-", dir=target.parent) as temporary:
         staging = Path(temporary)
         extracted = staging / "package"
         extracted.mkdir()
-        print("Downloading the dataset from Google Drive. The first download is several GiB.", flush=True)
+        print(
+            "Downloading the dataset from Google Drive. The first download is several GiB.",
+            flush=True,
+        )
         try:
             if kind == "folder":
                 result = gdown.download_folder(url=url, output=str(extracted) + os.sep, quiet=False)
@@ -93,15 +112,21 @@ def prepare_package(cfg, drive_url):
                 archive_path = staging / "dataset.archive"
                 result = gdown.download(url=url, output=str(archive_path), quiet=False)
         except gdown.exceptions.DownloadError as error:
-            raise RuntimeError("Google Drive download failed. Check link access and download limits.") from error
+            raise RuntimeError(
+                "Google Drive download failed. Check link access and download limits."
+            ) from error
         if not result:
-            raise RuntimeError("Google Drive download failed. Check link access and download limits.")
+            raise RuntimeError(
+                "Google Drive download failed. Check link access and download limits."
+            )
         if kind == "file":
             extract_archive(archive_path, extracted)
 
         loaders = list(extracted.rglob("primary_package.py"))
         if len(loaders) != 1:
-            raise ValueError("Expected exactly one primary_package.py in the downloaded dataset package.")
+            raise ValueError(
+                "Expected exactly one primary_package.py in the downloaded dataset package."
+            )
         package = loaders[0].parent
         matching_manifest(package, cfg["expected_manifest_sha256"])
         package.rename(target)

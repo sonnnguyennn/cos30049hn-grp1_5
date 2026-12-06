@@ -1,4 +1,5 @@
 """Versioned public prediction schema; unknown fields are rejected."""
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field

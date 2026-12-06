@@ -35,11 +35,19 @@ SOURCE_PATHS = (
 DEVELOPMENT_ONLY_FILES = {"frontend/AGENTS.md"}
 REQUIRED_RELEASE_FILES = {
     "scripts/pi_service.py",
-    "scripts/pi_replay_sender.py", "backend/app/predictor.py", "backend/pyproject.toml",
-    "frontend/package.json", "frontend/pnpm-lock.yaml",
-    "backend/model/model.json", "backend/model/freeze.json", "backend/model/pi-requirements.txt",
-    "backend/model/replay-input.json", "backend/model/replay-expected.json", "backend/model/validation-30.json",
-    "backend/examples/predict_input.csv", "backend/examples/predict_input.json",
+    "scripts/pi_replay_sender.py",
+    "backend/app/predictor.py",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/pnpm-lock.yaml",
+    "backend/model/model.json",
+    "backend/model/freeze.json",
+    "backend/model/pi-requirements.txt",
+    "backend/model/replay-input.json",
+    "backend/model/replay-expected.json",
+    "backend/model/validation-30.json",
+    "backend/examples/predict_input.csv",
+    "backend/examples/predict_input.json",
 }
 
 
@@ -60,14 +68,20 @@ def validate_links(entries: dict[str, bytes]) -> tuple[int, int]:
             link = urlsplit(href)
             if link.scheme or link.netloc:
                 continue
-            target = name if not link.path else posixpath.normpath(
-                posixpath.join(posixpath.dirname(name), unquote(link.path)))
+            target = (
+                name
+                if not link.path
+                else posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(link.path)))
+            )
             if target not in entries:
                 raise ValueError(f"Broken documentation link in {name}: {href}")
             files_checked += 1
             if link.fragment and target.endswith(".md"):
                 headings = MARKDOWN_HEADING.findall(entries[target].decode("utf-8"))
-                anchors = {re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-") for heading in headings}
+                anchors = {
+                    re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-")
+                    for heading in headings
+                }
                 if unquote(link.fragment) not in anchors:
                     raise ValueError(f"Broken documentation anchor in {name}: {href}")
                 anchors_checked += 1
@@ -82,7 +96,8 @@ def release_entries(ref: str, handoff: Path, validation_30: Path) -> tuple[str, 
     handoff_bytes = handoff.read_bytes()
 
     if (len(handoff_bytes), sha256(handoff_bytes)) != (
-        receipt["zip"]["bytes"], receipt["zip"]["sha256"],
+        receipt["zip"]["bytes"],
+        receipt["zip"]["sha256"],
     ):
         raise ValueError("The A2 handoff ZIP does not match its pinned release receipt")
     if sha256(model) != json.loads(freeze)["model"]["sha256"]:
@@ -101,13 +116,15 @@ def release_entries(ref: str, handoff: Path, validation_30: Path) -> tuple[str, 
         replay_expected = bundle.read("example_expected.json")
         requirements = bundle.read("requirements.txt").replace(b"xgboost==", b"xgboost-cpu==")
 
-    entries.update({
-        "backend/model/model.json": model,
-        "backend/model/freeze.json": freeze,
-        "backend/model/replay-input.json": replay_input,
-        "backend/model/replay-expected.json": replay_expected,
-        "backend/model/pi-requirements.txt": requirements,
-    })
+    entries.update(
+        {
+            "backend/model/model.json": model,
+            "backend/model/freeze.json": freeze,
+            "backend/model/replay-input.json": replay_input,
+            "backend/model/replay-expected.json": replay_expected,
+            "backend/model/pi-requirements.txt": requirements,
+        }
+    )
     fixture = validation_30.read_bytes()
     if sha256(fixture) != VALIDATION_30_SHA256:
         raise ValueError("The 30-row fixture does not match the approved VALIDATION export")
@@ -121,7 +138,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default="HEAD", help="Git revision to package")
     parser.add_argument("--a2-handoff", type=Path, required=True, help="Original A2 inference ZIP")
-    parser.add_argument("--validation-30", type=Path, required=True, help="Approved VALIDATION JSON for Replay and Benchmark")
+    parser.add_argument(
+        "--validation-30",
+        type=Path,
+        required=True,
+        help="Approved VALIDATION JSON for Replay and Benchmark",
+    )
     parser.add_argument("--output", type=Path, required=True, help="New submission ZIP path")
     args = parser.parse_args()
     commit, entries = release_entries(args.ref, args.a2_handoff, args.validation_30)

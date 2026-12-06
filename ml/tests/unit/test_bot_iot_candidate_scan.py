@@ -14,12 +14,16 @@ from iotguard.data.bot_iot_candidate_scan import (
 
 def test_duplicate_terms_reconcile():
     assert duplicate_statistics([1, 1, 3, 4]) == {
-        "total_observations": 9, "unique_X_groups": 4, "repeated_groups": 2,
-        "duplicate_excess_rows": 5, "rows_involved_in_duplicates": 7}
+        "total_observations": 9,
+        "unique_X_groups": 4,
+        "repeated_groups": 2,
+        "duplicate_excess_rows": 5,
+        "rows_involved_in_duplicates": 7,
+    }
 
 
 def test_integer_deficit_tie_and_mixed_labels():
-    assert allocation_choice((10, 100), [[0, 0]]*3, (1, 0)) == 0
+    assert allocation_choice((10, 100), [[0, 0]] * 3, (1, 0)) == 0
     assert allocation_choice((10, 100), [[6, 60], [2, 20], [2, 20]], (1, 1)) == 0
     assert allocation_choice((10, 100), [[6, 60], [0, 0], [0, 0]], (0, 2)) == 1
 
@@ -27,13 +31,17 @@ def test_integer_deficit_tie_and_mixed_labels():
 def build(order):
     db = sqlite3.connect(":memory:")
     make_database(db)
-    fixtures = [(tuple_bytes([float(i), "tcp"]), (1, 1) if i == 0 else
-                 ((1, 0) if i < 20 else (0, 3))) for i in range(100)]
+    fixtures = [
+        (tuple_bytes([float(i), "tcp"]), (1, 1) if i == 0 else ((1, 0) if i < 20 else (0, 3)))
+        for i in range(100)
+    ]
     for i in order:
         payload, counts = fixtures[i]
         sha = hashlib.sha256(payload).hexdigest()
-        db.execute("INSERT INTO groups(payload,sha,sortkey,n0,n1) VALUES(?,?,?,?,?)",
-                   (payload, sha, hashlib.sha256(("1729:"+sha).encode()).hexdigest(), *counts))
+        db.execute(
+            "INSERT INTO groups(payload,sha,sortkey,n0,n1) VALUES(?,?,?,?,?)",
+            (payload, sha, hashlib.sha256(("1729:" + sha).encode()).hexdigest(), *counts),
+        )
     return db
 
 

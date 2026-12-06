@@ -20,9 +20,9 @@ ConnectionState = Literal["connecting", "connected", "stale", "offline"]
 # Proposed limits (override in the backend config; frontend should read them from /live/limits).
 PACED_REPLAY_SIZE = 30
 MAX_EVENTS_PER_BATCH = 100
-MAX_HISTORY_PER_SESSION = 1000   # oldest events are dropped beyond this (FR-12 / NFR-11)
-STALE_AFTER_SECONDS = 15         # no heartbeat/event for this long -> "stale"
-OFFLINE_AFTER_SECONDS = 45       # ... -> "offline"
+MAX_HISTORY_PER_SESSION = 1000  # oldest events are dropped beyond this (FR-12 / NFR-11)
+STALE_AFTER_SECONDS = 15  # no heartbeat/event for this long -> "stale"
+OFFLINE_AFTER_SECONDS = 45  # ... -> "offline"
 
 
 class Strict(BaseModel):
@@ -30,6 +30,7 @@ class Strict(BaseModel):
 
 
 # --- Session management (frontend -> backend) -------------------------------------------
+
 
 class SessionCreate(Strict):
     source_name: str = Field(min_length=1, max_length=100, description="e.g. 'raspberry-pi-4'")
@@ -47,16 +48,25 @@ class Session(Strict):
 
 # --- Pi -> backend ----------------------------------------------------------------------
 
+
 class LiveEvent(Strict):
     """One prediction made on the Pi. (session_id, event_id) must be unique: resends are ignored."""
 
-    event_id: str = Field(min_length=1, max_length=64, description="Unique per Pi record; used for de-duplication")
-    pi_seq: int = Field(ge=0, description="Monotonic counter on the Pi, to detect gaps after reconnects")
+    event_id: str = Field(
+        min_length=1, max_length=64, description="Unique per Pi record; used for de-duplication"
+    )
+    pi_seq: int = Field(
+        ge=0, description="Monotonic counter on the Pi, to detect gaps after reconnects"
+    )
     sample_name: str | None = Field(default=None, max_length=200)
-    source_row: int | None = Field(default=None, ge=0, description="Row index in the replayed dataset")
+    source_row: int | None = Field(
+        default=None, ge=0, description="Row index in the replayed dataset"
+    )
     label: Label
     probability_malicious: float = Field(ge=0, le=1)
-    ground_truth: Label | None = Field(default=None, description="From the labelled replay file; null if unknown")
+    ground_truth: Label | None = Field(
+        default=None, description="From the labelled replay file; null if unknown"
+    )
     predicted_at: datetime = Field(description="Pi clock, UTC ISO 8601")
     inference_ms: float | None = Field(default=None, ge=0)
 
@@ -69,7 +79,9 @@ class LiveEvent(Strict):
 
 
 class EventBatch(Strict):
-    model_sha256: str = Field(description="Must equal the backend's frozen model hash, else HTTP 409")
+    model_sha256: str = Field(
+        description="Must equal the backend's frozen model hash, else HTTP 409"
+    )
     events: list[LiveEvent] = Field(min_length=1, max_length=MAX_EVENTS_PER_BATCH)
 
 
@@ -78,7 +90,9 @@ class EventBatchResult(Strict):
     duplicates: int = Field(description="Already stored; ignored, not counted twice")
     dropped_from_history: int = Field(description="Older events evicted by the history limit")
     last_pi_seq: int | None
-    gap_detected: bool = Field(description="True if pi_seq skipped values (events lost on the Pi side)")
+    gap_detected: bool = Field(
+        description="True if pi_seq skipped values (events lost on the Pi side)"
+    )
 
 
 class Heartbeat(Strict):
@@ -89,15 +103,22 @@ class Heartbeat(Strict):
 
 # --- Backend -> frontend ----------------------------------------------------------------
 
+
 class StoredEvent(LiveEvent):
-    server_seq: int = Field(ge=1, description="Backend-assigned, increasing; use as 'after_seq' cursor")
+    server_seq: int = Field(
+        ge=1, description="Backend-assigned, increasing; use as 'after_seq' cursor"
+    )
     received_at: datetime
-    correct: bool | None = Field(default=None, description="label == ground_truth, null when unlabelled")
+    correct: bool | None = Field(
+        default=None, description="label == ground_truth, null when unlabelled"
+    )
 
 
 class EventPage(Strict):
     events: list[StoredEvent]
-    next_after_seq: int = Field(ge=0, description="Pass as after_seq next time; unchanged when no new events")
+    next_after_seq: int = Field(
+        ge=0, description="Pass as after_seq next time; unchanged when no new events"
+    )
 
 
 class ReplayProgress(Strict):
@@ -147,11 +168,21 @@ class ApiError(Strict):
     """Every non-2xx response from the new endpoints uses this shape."""
 
     code: Literal[
-        "validation_error", "model_mismatch", "session_not_found",
-        "session_stopped", "payload_too_large", "rate_limited",
-        "pi_address", "pi_busy", "pi_code_rejected", "pi_invalid_response",
-        "pi_not_connected", "pi_offline", "pi_request_failed",
-        "pi_validation_unavailable", "replay_managed",
+        "validation_error",
+        "model_mismatch",
+        "session_not_found",
+        "session_stopped",
+        "payload_too_large",
+        "rate_limited",
+        "pi_address",
+        "pi_busy",
+        "pi_code_rejected",
+        "pi_invalid_response",
+        "pi_not_connected",
+        "pi_offline",
+        "pi_request_failed",
+        "pi_validation_unavailable",
+        "replay_managed",
     ]
     message: str
     detail: list[str] | None = None

@@ -46,12 +46,8 @@ DEVICE_PATH = AUDIT_DIR / "g3a_device_split_summary.csv"
 DEFAULT_WORK_DIR = Path(r"E:\Document\iotguard_dataset_work\g3a_split_v1")
 EXPECTED_ROWS = 7_062_606
 EXPECTED_SOURCES = 89
-EXPECTED_G2_MANIFEST_SHA256 = (
-    "86f967843a32ee084c319986dee74772e93ecc43d0ad6159cac986318c9af687"
-)
-EXPECTED_TRAVERSAL_SHA256 = (
-    "599a3ecaa251e9f91e6a2124dee49ffd1fd0ecfc2c3499779caa59bfcfdf44bb"
-)
+EXPECTED_G2_MANIFEST_SHA256 = "86f967843a32ee084c319986dee74772e93ecc43d0ad6159cac986318c9af687"
+EXPECTED_TRAVERSAL_SHA256 = "599a3ecaa251e9f91e6a2124dee49ffd1fd0ecfc2c3499779caa59bfcfdf44bb"
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -503,16 +499,12 @@ def main() -> int:
     minimum_validation_fine = min(
         class_counts[("VALIDATION", "fine", label)] for label in levels["fine"]
     )
-    minimum_test_fine = min(
-        class_counts[("TEST", "fine", label)] for label in levels["fine"]
-    )
+    minimum_test_fine = min(class_counts[("TEST", "fine", label)] for label in levels["fine"])
     fractions = {split: split_counts[split] / total_rows for split in SPLIT_NAMES}
     gates = {
         "total_rows_exact": total_rows == EXPECTED_ROWS,
         "train_fraction_69_5_to_70_5_percent": 0.695 <= fractions["TRAIN"] <= 0.705,
-        "validation_fraction_14_5_to_15_5_percent": (
-            0.145 <= fractions["VALIDATION"] <= 0.155
-        ),
+        "validation_fraction_14_5_to_15_5_percent": (0.145 <= fractions["VALIDATION"] <= 0.155),
         "test_fraction_14_5_to_15_5_percent": 0.145 <= fractions["TEST"] <= 0.155,
         "all_class_coverage": class_coverage_passes(nested_counts, levels),
         "validation_minimum_fine_support_25000": minimum_validation_fine >= 25_000,
@@ -673,9 +665,7 @@ def main() -> int:
             "evaluation_group_scheme": numeric_summary["evaluation_group_scheme"],
             "split_namespace": SPLIT_NAMESPACE,
             "delimiter": "ASCII Unit Separator U+001F encoded as one byte 0x1f",
-            "split_hash_input": (
-                "UTF-8 namespace + 0x1f + ASCII evaluation_group_id_v1 text"
-            ),
+            "split_hash_input": ("UTF-8 namespace + 0x1f + ASCII evaluation_group_id_v1 text"),
             "hash_algorithm": "SHA-256; first 8 bytes as unsigned big-endian uint64",
             "thresholds": {
                 "conceptual": {

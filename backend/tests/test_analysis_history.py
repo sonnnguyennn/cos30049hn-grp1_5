@@ -22,13 +22,21 @@ def sample_report(filename="traffic.json"):
         "schema_version": "traffic_analysis_v2",
         "model": "test-model",
         "summary": {
-            "file_name": filename, "mode": "manual_analysis", "rows": 2,
-            "features": 115, "benign": 1, "malicious": 1, "processing_ms": 4.2,
-            "model": {"id": "test-model"}, "preprocessor": {"name": "raw → float32"},
+            "file_name": filename,
+            "mode": "manual_analysis",
+            "rows": 2,
+            "features": 115,
+            "benign": 1,
+            "malicious": 1,
+            "processing_ms": 4.2,
+            "model": {"id": "test-model"},
+            "preprocessor": {"name": "raw → float32"},
             "ground_truth": {"accuracy": None},
         },
-        "results": [{"row": 1, "label": "benign", "ground_truth": None},
-                    {"row": 2, "label": "malicious", "ground_truth": "malicious"}],
+        "results": [
+            {"row": 1, "label": "benign", "ground_truth": None},
+            {"row": 2, "label": "malicious", "ground_truth": "malicious"},
+        ],
         "feature_stats": [{"feature": "weight", "min": 0, "max": 1, "mean": 0.5}],
     }
 
@@ -43,8 +51,10 @@ class AnalysisHistoryTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        for name, value in (("DB_PATH", self.root / "traffic.db"),
-                            ("REPORT_DIR", self.root / "reports")):
+        for name, value in (
+            ("DB_PATH", self.root / "traffic.db"),
+            ("REPORT_DIR", self.root / "reports"),
+        ):
             patcher = patch.object(store, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -57,9 +67,9 @@ class AnalysisHistoryTests(unittest.TestCase):
             db.execute("INSERT INTO logs VALUES ('old testing event')")
         store.init_db()
         with closing(sqlite3.connect(store.DB_PATH)) as db:
-            self.assertIsNone(db.execute(
-                "SELECT name FROM sqlite_master WHERE name = 'logs'"
-            ).fetchone())
+            self.assertIsNone(
+                db.execute("SELECT name FROM sqlite_master WHERE name = 'logs'").fetchone()
+            )
         self.assertEqual(store.list_analyses()["items"][0]["id"], analysis_id)
         self.assertIsNotNone(store.get_report(analysis_id))
 
@@ -100,7 +110,9 @@ class AnalysisHistoryTests(unittest.TestCase):
 
     def test_database_failure_removes_written_report(self):
         with (
-            patch.object(store.sqlite3, "connect", side_effect=sqlite3.OperationalError("disk full")),
+            patch.object(
+                store.sqlite3, "connect", side_effect=sqlite3.OperationalError("disk full")
+            ),
             self.assertRaises(sqlite3.OperationalError),
         ):
             store.save_analysis(sample_report())
@@ -160,13 +172,14 @@ class AnalysisHistoryTests(unittest.TestCase):
         secret = self.root / "outside.json"
         secret.write_text('{"secret": true}')
         with closing(sqlite3.connect(store.DB_PATH)) as db, db:
-            db.execute("UPDATE analyses SET report_filename = ? WHERE id = ?",
-                       ("../outside.json", analysis_id))
+            db.execute(
+                "UPDATE analyses SET report_filename = ? WHERE id = ?",
+                ("../outside.json", analysis_id),
+            )
         self.assertEqual(self.client.get(f"/analyses/{analysis_id}/report").status_code, 404)
 
     def test_real_model_analysis_report_round_trip(self):
-        payload = json.dumps({"feature_order": feature_names(),
-                              "rows": [[0] * 115]})
+        payload = json.dumps({"feature_order": feature_names(), "rows": [[0] * 115]})
         response = self.client.post("/predict", files={"file": ("real.json", payload.encode())})
         self.assertEqual(response.status_code, 200)
         report = response.json()

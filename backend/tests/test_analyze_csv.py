@@ -86,27 +86,49 @@ def test_threshold_raw_values_and_statistics(monkeypatch):
     use_model_stub(monkeypatch, Model())
     result = analyzer.analyze_csv("\ufeff" + make_csv([[-2] * 115, [4] * 115]))
     assert {key: result["summary"][key] for key in ("rows", "features", "benign", "malicious")} == {
-        "rows": 2, "features": 115, "benign": 1, "malicious": 1,
+        "rows": 2,
+        "features": 115,
+        "benign": 1,
+        "malicious": 1,
     }
     assert result["results"] == [
-        {"row": 1, "sample_name": "Sample · 1", "label": "benign", "score": 0.49,
-         "probability_malicious": 0.49, "probability_benign": 0.51, "confidence": 0.51,
-         "ground_truth": None, "correct": None},
-        {"row": 2, "sample_name": "Sample · 2", "label": "malicious", "score": 0.5,
-         "probability_malicious": 0.5, "probability_benign": 0.5, "confidence": 0.5,
-         "ground_truth": None, "correct": None},
+        {
+            "row": 1,
+            "sample_name": "Sample · 1",
+            "label": "benign",
+            "score": 0.49,
+            "probability_malicious": 0.49,
+            "probability_benign": 0.51,
+            "confidence": 0.51,
+            "ground_truth": None,
+            "correct": None,
+        },
+        {
+            "row": 2,
+            "sample_name": "Sample · 2",
+            "label": "malicious",
+            "score": 0.5,
+            "probability_malicious": 0.5,
+            "probability_benign": 0.5,
+            "confidence": 0.5,
+            "ground_truth": None,
+            "correct": None,
+        },
     ]
     assert result["summary"]["ground_truth"]["accuracy"] is None
     assert result["feature_stats"][0] == {
-        "feature": analyzer.feature_names()[0], "min": -2, "max": 4, "mean": 1,
+        "feature": analyzer.feature_names()[0],
+        "min": -2,
+        "max": 4,
+        "mean": 1,
     }
 
 
-@pytest.mark.parametrize("cell", [None, True, False, "2", {}, [], float("nan"),
-                                  float("inf"), 1e100, 10 ** 400])
+@pytest.mark.parametrize(
+    "cell", [None, True, False, "2", {}, [], float("nan"), float("inf"), 1e100, 10**400]
+)
 def test_invalid_json_numbers_rejected(cell):
-    content = json.dumps({"feature_order": analyzer.feature_names(),
-                          "rows": [[cell] + [0] * 114]})
+    content = json.dumps({"feature_order": analyzer.feature_names(), "rows": [[cell] + [0] * 114]})
     with pytest.raises(ValueError):
         analyzer.analyze_json(content)
 
@@ -126,9 +148,15 @@ def test_json_rows_shape_rejected(rows):
 def test_csv_json_predictions_match_with_real_model():
     rows = [[-2] * 115, [4] * 115]
     csv_result = analyzer.analyze_file(make_csv(rows).encode(), "traffic.CSV")
-    json_result = analyzer.analyze_file(json.dumps({
-        "feature_order": analyzer.feature_names(), "rows": rows,
-    }).encode(), "traffic.JSON")
+    json_result = analyzer.analyze_file(
+        json.dumps(
+            {
+                "feature_order": analyzer.feature_names(),
+                "rows": rows,
+            }
+        ).encode(),
+        "traffic.JSON",
+    )
     assert csv_result["feature_stats"] == json_result["feature_stats"]
     assert [row["probability_malicious"] for row in csv_result["results"]] == [
         row["probability_malicious"] for row in json_result["results"]
@@ -144,8 +172,9 @@ def test_json_larger_than_old_10_mib_limit_is_accepted():
     assert result["summary"]["rows"] == 1
 
 
-@pytest.mark.parametrize("content, name", [(b"\xff", "file.json"), (b"{}", "file.txt"),
-                                           (b"{broken", "file.json")])
+@pytest.mark.parametrize(
+    "content, name", [(b"\xff", "file.json"), (b"{}", "file.txt"), (b"{broken", "file.json")]
+)
 def test_invalid_uploads_rejected(content, name):
     with pytest.raises(ValueError):
         analyzer.analyze_file(content, name)
@@ -164,12 +193,19 @@ def test_json_row_and_file_limits(monkeypatch):
 
 
 def test_limits_can_be_configured_at_startup():
-    command = [sys.executable, "-c", (
-        "from backend.app.upload_limits import MAX_UPLOAD_BYTES, MAX_ROWS; "
-        "assert MAX_UPLOAD_BYTES == 250 * 1024 * 1024; assert MAX_ROWS == 250000"
-    )]
-    subprocess.run(command, check=True, env={**os.environ, "IOTGUARD_MAX_UPLOAD_MB": "250",
-                                            "IOTGUARD_MAX_ANALYSIS_ROWS": "250000"})
+    command = [
+        sys.executable,
+        "-c",
+        (
+            "from backend.app.upload_limits import MAX_UPLOAD_BYTES, MAX_ROWS; "
+            "assert MAX_UPLOAD_BYTES == 250 * 1024 * 1024; assert MAX_ROWS == 250000"
+        ),
+    ]
+    subprocess.run(
+        command,
+        check=True,
+        env={**os.environ, "IOTGUARD_MAX_UPLOAD_MB": "250", "IOTGUARD_MAX_ANALYSIS_ROWS": "250000"},
+    )
 
 
 def test_metadata_stays_out_of_model_and_partial_ground_truth_metrics(monkeypatch):
@@ -182,7 +218,8 @@ def test_metadata_stays_out_of_model_and_partial_ground_truth_metrics(monkeypatc
 
     use_model_stub(monkeypatch, Model())
     payload = {
-        "feature_order": analyzer.feature_names(), "rows": [[2] * 115] * 3,
+        "feature_order": analyzer.feature_names(),
+        "rows": [[2] * 115] * 3,
         "sample_metadata": [
             {"sample_name": "Camera 01", "ground_truth": 0},
             {"sample_name": "Camera 02", "ground_truth": "benign"},
@@ -197,19 +234,25 @@ def test_metadata_stays_out_of_model_and_partial_ground_truth_metrics(monkeypatc
     assert summary["mode"] == "manual_analysis"
     assert summary["processing_ms"] >= summary["inference_ms"] >= 0
     assert datetime.fromisoformat(summary["completed_at"]) >= datetime.fromisoformat(
-        summary["started_at"])
+        summary["started_at"]
+    )
     assert summary["model"]["id"] == report["model"]
-    assert summary["model"]["sha256"] == json.loads(
-        analyzer.FREEZE.read_text())["model"]["sha256"]
+    assert summary["model"]["sha256"] == json.loads(analyzer.FREEZE.read_text())["model"]["sha256"]
     assert summary["preprocessor"]["scaling_applied"] is False
     assert summary["preprocessor"]["model_dtype"] == "float32"
     assert summary["ground_truth"] == {
-        "source": "upload_metadata", "provided_rows": 2, "missing_rows": 1,
-        "correct": 1, "incorrect": 1, "accuracy": 0.5,
+        "source": "upload_metadata",
+        "provided_rows": 2,
+        "missing_rows": 1,
+        "correct": 1,
+        "incorrect": 1,
+        "accuracy": 0.5,
     }
     assert [row["correct"] for row in report["results"]] == [True, False, None]
     assert [row["sample_name"] for row in report["results"]] == [
-        "Camera 01", "Camera 02", "camera.json · 3",
+        "Camera 01",
+        "Camera 02",
+        "camera.json · 3",
     ]
     assert summary["mean_score"] == pytest.approx(0.6)
     assert summary["malicious_rate"] == pytest.approx(2 / 3)
@@ -223,13 +266,24 @@ def test_csv_json_metadata_parity_and_prediction_independence():
         {"sample_name": "benign sample", "ground_truth": "benign"},
         {"sample_name": "attack sample", "ground_truth": "malicious"},
     ]
-    csv_content = make_csv([row + [item["sample_name"], item["ground_truth"]]
-                            for row, item in zip(rows, metadata, strict=True)],
-                           analyzer.feature_names() + ["sample_name", "ground_truth"])
+    csv_content = make_csv(
+        [
+            row + [item["sample_name"], item["ground_truth"]]
+            for row, item in zip(rows, metadata, strict=True)
+        ],
+        analyzer.feature_names() + ["sample_name", "ground_truth"],
+    )
     csv_report = analyzer.analyze_file(csv_content.encode(), "samples.csv")
-    json_report = analyzer.analyze_file(json.dumps({
-        "feature_order": analyzer.feature_names(), "rows": rows, "sample_metadata": metadata,
-    }).encode(), "samples.json")
+    json_report = analyzer.analyze_file(
+        json.dumps(
+            {
+                "feature_order": analyzer.feature_names(),
+                "rows": rows,
+                "sample_metadata": metadata,
+            }
+        ).encode(),
+        "samples.json",
+    )
     assert csv_report["results"] == json_report["results"]
     plain = analyzer.analyze_csv(make_csv(rows))
     assert [row["score"] for row in plain["results"]] == [
@@ -238,25 +292,42 @@ def test_csv_json_metadata_parity_and_prediction_independence():
     assert all(row["ground_truth"] is None and row["correct"] is None for row in plain["results"])
 
 
-@pytest.mark.parametrize("metadata", [
-    [], {}, [None], [{"sample_name": ""}], [{"sample_name": 1}],
-    [{"sample_name": "x" * 201}], [{"ground_truth": True}], [{"ground_truth": 0.0}],
-    [{"ground_truth": "attack"}], [{"ground_truth": []}], [{"label": "benign"}],
-])
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        [],
+        {},
+        [None],
+        [{"sample_name": ""}],
+        [{"sample_name": 1}],
+        [{"sample_name": "x" * 201}],
+        [{"ground_truth": True}],
+        [{"ground_truth": 0.0}],
+        [{"ground_truth": "attack"}],
+        [{"ground_truth": []}],
+        [{"label": "benign"}],
+    ],
+)
 def test_invalid_metadata_rejected_before_inference(monkeypatch, metadata):
     def unexpected_load():
         pytest.fail("Invalid metadata reached the model")
 
     monkeypatch.setattr(analyzer, "load_model", unexpected_load)
     with pytest.raises(ValueError):
-        analyzer.analyze_json(json.dumps({
-            "feature_order": analyzer.feature_names(), "rows": [[0] * 115],
-            "sample_metadata": metadata,
-        }))
+        analyzer.analyze_json(
+            json.dumps(
+                {
+                    "feature_order": analyzer.feature_names(),
+                    "rows": [[0] * 115],
+                    "sample_metadata": metadata,
+                }
+            )
+        )
 
 
-@pytest.mark.parametrize("label, expected", [("0", "benign"), ("1", "malicious"),
-                                            (" BENIGN ", "benign"), ("", None)])
+@pytest.mark.parametrize(
+    "label, expected", [("0", "benign"), ("1", "malicious"), (" BENIGN ", "benign"), ("", None)]
+)
 def test_optional_csv_ground_truth_without_sample_name(label, expected):
     content = make_csv([[0] * 115 + [label]], analyzer.feature_names() + ["ground_truth"])
     result = analyzer.analyze_csv(content)

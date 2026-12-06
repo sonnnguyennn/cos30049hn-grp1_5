@@ -9,7 +9,10 @@ type ReplayStartFormProps = {
 };
 
 export default function ReplayStartForm({
-  starting, error, paired, onSubmit,
+  starting,
+  error,
+  paired,
+  onSubmit,
 }: ReplayStartFormProps) {
   return (
     <section aria-label="Start a replay" className="mt-4">
@@ -18,7 +21,11 @@ export default function ReplayStartForm({
           {starting ? 'Starting…' : 'Start replay'}
         </button>
       </form>
-      {error && <p className="mt-3 text-rose-800" role="alert">{error}</p>}
+      {error && (
+        <p className="mt-3 text-rose-800" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

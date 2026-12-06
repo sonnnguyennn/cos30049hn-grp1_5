@@ -56,9 +56,11 @@ def session_id(client):
 
 def event(i, p=0.01, ground_truth=None):
     return {
-        "event_id": f"e{i}", "pi_seq": i,
+        "event_id": f"e{i}",
+        "pi_seq": i,
         "label": "malicious" if p >= 0.5 else "benign",
-        "probability_malicious": p, "ground_truth": ground_truth,
+        "probability_malicious": p,
+        "ground_truth": ground_truth,
         "predicted_at": "2026-11-21T09:00:01Z",
     }
 
@@ -104,7 +106,9 @@ def test_example_batch_then_resend_matches_documented_results(client, session_id
 
 
 @pytest.mark.parametrize("stop_early", [False, True])
-def test_paced_replay_rejects_resends_without_recording_duplicates(client, monkeypatch, clock, stop_early):
+def test_paced_replay_rejects_resends_without_recording_duplicates(
+    client, monkeypatch, clock, stop_early
+):
     pair = pi.Pair(IPv4Address("100.64.0.1"), "unused")
     monkeypatch.setattr(pi, "_pair", pair)
     predictions = batch(*(event(i) for i in range(s.PACED_REPLAY_SIZE)))
@@ -155,8 +159,12 @@ def test_paced_replay_rejects_resends_without_recording_duplicates(client, monke
 def test_pi_smoke_resend_fetches_the_batch_before_counting_duplicates(client, monkeypatch):
     pair = pi.Pair(IPv4Address("100.64.0.1"), "unused")
     monkeypatch.setattr(pi, "_pair", pair)
-    device = {"address": str(pair.address), "device": "test-pi",
-              "model_id": get_predictor().model_id, "model_sha256": SHA}
+    device = {
+        "address": str(pair.address),
+        "device": "test-pi",
+        "model_id": get_predictor().model_id,
+        "model_sha256": SHA,
+    }
     predictions = batch(event(0), event(1), event(2))
     calls = []
 
@@ -193,7 +201,11 @@ def test_paced_replay_reports_pi_failure_in_session(client, monkeypatch):
     started = client.post("/pi/replay?paced=true", json={"source_name": "VALIDATION"})
     assert started.status_code == 201
     result = status(client, started.json()["session_id"])
-    assert result["replay"] == {"state": "failed", "expected_events": 30, "error": "Cannot reach the Pi."}
+    assert result["replay"] == {
+        "state": "failed",
+        "expected_events": 30,
+        "error": "Cannot reach the Pi.",
+    }
     assert result["total_received"] == 0
 
 
@@ -245,8 +257,11 @@ def test_out_of_range_probability_is_422_with_event_path(client, session_id):
 
 
 def test_invalid_json_body_is_422(client, session_id):
-    response = client.post(f"/live/sessions/{session_id}/events", content=b"not json",
-                           headers={"Content-Type": "application/json"})
+    response = client.post(
+        f"/live/sessions/{session_id}/events",
+        content=b"not json",
+        headers={"Content-Type": "application/json"},
+    )
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
 
@@ -275,14 +290,20 @@ def test_unknown_fields_are_rejected(client, session_id):
     assert post_events(client, session_id, body).status_code == 422
 
 
-@pytest.mark.parametrize("method, path, body", [
-    ("post", "/live/sessions/nope/stop", None),
-    ("post", "/live/sessions/nope/events", batch(event(0))),
-    ("post", "/live/sessions/nope/heartbeat",
-     {"model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:00:04Z"}),
-    ("get", "/live/sessions/nope/events", None),
-    ("get", "/live/sessions/nope/status", None),
-])
+@pytest.mark.parametrize(
+    "method, path, body",
+    [
+        ("post", "/live/sessions/nope/stop", None),
+        ("post", "/live/sessions/nope/events", batch(event(0))),
+        (
+            "post",
+            "/live/sessions/nope/heartbeat",
+            {"model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:00:04Z"},
+        ),
+        ("get", "/live/sessions/nope/events", None),
+        ("get", "/live/sessions/nope/status", None),
+    ],
+)
 def test_unknown_session_is_404(client, method, path, body):
     response = getattr(client, method)(path, **({"json": body} if body is not None else {}))
     assert response.status_code == 404
@@ -299,8 +320,10 @@ def test_stopped_session_rejects_events_and_heartbeats(client, session_id):
 
     rejected = post_events(client, session_id, batch(event(0)))
     assert rejected.status_code == 409 and rejected.json()["code"] == "session_stopped"
-    beat = client.post(f"/live/sessions/{session_id}/heartbeat", json={
-        "model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:00:04Z"})
+    beat = client.post(
+        f"/live/sessions/{session_id}/heartbeat",
+        json={"model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:00:04Z"},
+    )
     assert beat.status_code == 409 and beat.json()["code"] == "session_stopped"
 
 
@@ -348,8 +371,10 @@ def test_connection_state_follows_last_seen(client, session_id, clock):
     assert current["connection"] == "offline"
     assert current["seconds_since_last_seen"] == s.OFFLINE_AFTER_SECONDS
 
-    beat = client.post(f"/live/sessions/{session_id}/heartbeat", json={
-        "model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:01:00Z"})
+    beat = client.post(
+        f"/live/sessions/{session_id}/heartbeat",
+        json={"model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:01:00Z"},
+    )
     assert beat.status_code == 204 and beat.content == b""
     assert status(client, session_id)["connection"] == "connected"
 
@@ -357,17 +382,19 @@ def test_connection_state_follows_last_seen(client, session_id, clock):
 def test_heartbeat_with_wrong_model_is_409_and_does_not_refresh(client, session_id, clock):
     post_events(client, session_id, batch(event(0)))
     clock.advance(s.STALE_AFTER_SECONDS)
-    beat = client.post(f"/live/sessions/{session_id}/heartbeat", json={
-        "model_sha256": "f" * 64, "pi_seq": 0, "sent_at": "2026-11-21T09:00:20Z"})
+    beat = client.post(
+        f"/live/sessions/{session_id}/heartbeat",
+        json={"model_sha256": "f" * 64, "pi_seq": 0, "sent_at": "2026-11-21T09:00:20Z"},
+    )
     assert beat.status_code == 409 and beat.json()["code"] == "model_mismatch"
     assert status(client, session_id)["connection"] == "stale"
 
 
 def test_accuracy_counts_only_labelled_events(client, session_id):
     events = [
-        event(0, p=0.9, ground_truth="malicious"),   # correct
-        event(1, p=0.1, ground_truth="malicious"),   # incorrect
-        event(2, p=0.2),                             # unlabelled
+        event(0, p=0.9, ground_truth="malicious"),  # correct
+        event(1, p=0.1, ground_truth="malicious"),  # incorrect
+        event(2, p=0.2),  # unlabelled
     ]
     post_events(client, session_id, batch(*events))
     current = status(client, session_id)
@@ -384,15 +411,19 @@ def test_status_matches_the_documented_shape(client, session_id):
 
 
 def test_unavailable_model_is_503_for_sessions_events_and_heartbeats(
-        monkeypatch, client, session_id):
+    monkeypatch, client, session_id
+):
     def fail():
         raise RuntimeError("private/path tampered")
+
     monkeypatch.setattr(analyzer, "load_model", fail)
     responses = [
         client.post("/live/sessions", json={"source_name": "pi"}),
         post_events(client, session_id, batch(event(0))),
-        client.post(f"/live/sessions/{session_id}/heartbeat", json={
-            "model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:00:04Z"}),
+        client.post(
+            f"/live/sessions/{session_id}/heartbeat",
+            json={"model_sha256": SHA, "pi_seq": 0, "sent_at": "2026-11-21T09:00:04Z"},
+        ),
     ]
     for response in responses:
         assert response.status_code == 503
@@ -414,10 +445,14 @@ def test_existing_endpoints_keep_the_standard_422_body(client):
 
 def test_openapi_lists_the_live_endpoints():
     paths = app.openapi()["paths"]
-    for path in ["/live/limits", "/live/sessions", "/live/sessions/{session_id}/stop",
-                 "/live/sessions/{session_id}/events",
-                 "/live/sessions/{session_id}/heartbeat",
-                 "/live/sessions/{session_id}/status"]:
+    for path in [
+        "/live/limits",
+        "/live/sessions",
+        "/live/sessions/{session_id}/stop",
+        "/live/sessions/{session_id}/events",
+        "/live/sessions/{session_id}/heartbeat",
+        "/live/sessions/{session_id}/status",
+    ]:
         assert path in paths
 
 

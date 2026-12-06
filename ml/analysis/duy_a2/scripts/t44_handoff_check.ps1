@@ -69,8 +69,14 @@ function Write-Checklist([string]$Overall) {
     $md | Set-Content -Encoding UTF8 (Join-Path $Evidence "checklist_$RunId.md")
 }
 
-if (Test-Path $Bundle) { throw "$Bundle already exists. Use a new -RunId (e.g. 02)." }
-if (Test-Path $Evidence) { throw "$Evidence already exists. Use a new -RunId (e.g. 02)." }
+if (Test-Path $Bundle) {
+
+    throw "$Bundle already exists. Use a new -RunId (e.g. 02)."
+
+}
+if (Test-Path $Evidence) {
+    throw "$Evidence already exists. Use a new -RunId (e.g. 02)."
+}
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 Start-Transcript -Path (Join-Path $Evidence "transcript_$RunId.txt") | Out-Null
 $overall = "FAIL"
@@ -109,21 +115,31 @@ try {
         throw "conda not found"
     }
     $code = Invoke-Logged $condaExe @("--version") $Bundle "conda_version"
-    if ($code -ne 0) { throw "conda --version failed with exit code $code" }
+    if ($code -ne 0) {
+        throw "conda --version failed with exit code $code"
+    }
     Add-Step "conda available" "PASS" ((Get-Content (Join-Path $Evidence "conda_version.stdout.txt")) -join " ")
     $code = Invoke-Logged $condaExe @("env", "list") $Bundle "conda_env_list_before"
-    if ($code -ne 0) { throw "conda env list failed with exit code $code" }
+    if ($code -ne 0) {
+        throw "conda env list failed with exit code $code"
+    }
     $existing = Get-Content (Join-Path $Evidence "conda_env_list_before.stdout.txt") | Where-Object { $_ -match ("^\s*" + [regex]::Escape($EnvName) + "\s") }
     if ($existing) { Add-Step "environment name is new" "FAIL" "$EnvName already exists"; throw "env exists" }
     $code = Invoke-Logged $condaExe @("env", "create", "-n", $EnvName, "-f", "environment.yml") $Bundle "conda_env_create"
     if ($code -ne 0) { Add-Step "conda env create" "FAIL" "exit code $code (see conda_env_create.*.txt)"; throw "env create failed" }
     Add-Step "conda env create -n $EnvName -f environment.yml" "PASS" "exit code 0"
     $code = Invoke-Logged $condaExe @("list", "-n", $EnvName, "--export") $Bundle "conda_list"
-    if ($code -ne 0) { throw "conda list --export failed with exit code $code" }
+    if ($code -ne 0) {
+        throw "conda list --export failed with exit code $code"
+    }
     $code = Invoke-Logged $condaExe @("run", "-n", $EnvName, "python", "-m", "pip", "freeze") $Bundle "pip_freeze"
-    if ($code -ne 0) { throw "pip freeze failed with exit code $code" }
+    if ($code -ne 0) {
+        throw "pip freeze failed with exit code $code"
+    }
     $code = Invoke-Logged $condaExe @("run", "-n", $EnvName, "python", "--version") $Bundle "python_version"
-    if ($code -ne 0) { throw "python --version failed with exit code $code" }
+    if ($code -ne 0) {
+        throw "python --version failed with exit code $code"
+    }
 
     # 4-5. the two README commands, run inside the new env
     $verifyOut = "$EvidenceRel/duy_verification_$RunId.json"

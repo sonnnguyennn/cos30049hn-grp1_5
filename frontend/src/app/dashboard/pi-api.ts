@@ -25,7 +25,10 @@ export const runPiBenchmark = () =>
   requestJson('/pi/benchmark', { method: 'POST' }) as Promise<PiBenchmark>;
 
 export const getPi = (signal?: AbortSignal) =>
-  requestJson('/pi/status', { cache: 'no-store', signal }) as Promise<PiDevice | null>;
+  requestJson('/pi/status', {
+    cache: 'no-store',
+    signal,
+  }) as Promise<PiDevice | null>;
 
 export const connectPi = (address: string, pairingCode: string) =>
   requestJson('/pi/connect', {

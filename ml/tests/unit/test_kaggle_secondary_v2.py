@@ -44,12 +44,17 @@ def test_smoke_plan_exact_membership_and_excludes_non_train_groups(tmp_path):
     db = sqlite3.connect(tmp_path / "groups.sqlite")
     db.execute("CREATE TABLE groups(sha TEXT,n0 INTEGER,n1 INTEGER,partition INTEGER)")
     other = "b" * 64
-    db.executemany("INSERT INTO groups VALUES(?,?,?,?)", [
-        (runner.ANCHOR, 1, 1, 0), (other, 0, 1, 0), ("c" * 64, 1, 9, 2)])
+    db.executemany(
+        "INSERT INTO groups VALUES(?,?,?,?)",
+        [(runner.ANCHOR, 1, 1, 0), (other, 0, 1, 0), ("c" * 64, 1, 9, 2)],
+    )
     db.commit()
     db.close()
-    records = [["source", 1, "1", "0", runner.ANCHOR],
-               ["source", 2, "2", "1", runner.ANCHOR], ["source", 3, "3", "1", other]]
+    records = [
+        ["source", 1, "1", "0", runner.ANCHOR],
+        ["source", 2, "2", "1", runner.ANCHOR],
+        ["source", 3, "3", "1", other],
+    ]
     raw = b"".join(json.dumps(r, separators=(",", ":")).encode() + b"\n" for r in records)
     (tmp_path / "TRAIN_membership.jsonl").write_bytes(raw)
     output = tmp_path / "output"
@@ -57,6 +62,7 @@ def test_smoke_plan_exact_membership_and_excludes_non_train_groups(tmp_path):
 
     class Package:
         root = tmp_path
+
     plan, keys = runner.smoke_plan(Package(), output)
     assert plan["rows"] == 3 and plan["binary_rows"] == [1, 2] and plan["groups"] == 2
     assert keys == {runner.ANCHOR, other}
@@ -76,11 +82,13 @@ def test_train_cache_whole_group_rows_and_indices_without_classifier_fit(tmp_pat
             assert partition == "TRAIN"
             yield numeric[:1], labels[:1], metadata[:1]
             yield numeric[1:], labels[1:], metadata[1:]
+
     cache, output = tmp_path / "cache", tmp_path / "output"
     cache.mkdir()
     output.mkdir()
-    x, y = runner.create_train_cache(Package(), "smoke", {runner.ANCHOR},
-                                     {"rows": 2, "binary_rows": [1, 1]}, cache, output)
+    x, y = runner.create_train_cache(
+        Package(), "smoke", {runner.ANCHOR}, {"rows": 2, "binary_rows": [1, 1]}, cache, output
+    )
     np.testing.assert_array_equal(x, numeric[:2])
     np.testing.assert_array_equal(y, labels[:2])
     np.testing.assert_array_equal(np.load(output / "TRAIN_selected_indices.npy"), [0, 1])

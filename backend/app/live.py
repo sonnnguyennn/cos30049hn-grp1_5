@@ -46,6 +46,7 @@ router = APIRouter(prefix="/live", tags=["live"])
 
 # --- Errors -----------------------------------------------------------------------------
 
+
 class LiveError(Exception):
     """Raised by live endpoints; rendered as the ApiError body."""
 
@@ -81,7 +82,7 @@ def format_errors(errors, *, drop_source=False):
             loc = loc[1:]
         message = str(error.get("msg", "invalid value"))
         if message.startswith("Value error, "):
-            message = message[len("Value error, "):]
+            message = message[len("Value error, ") :]
         where = _path(loc)
         details.append(f"{where}: {message}" if where else message)
     return details
@@ -96,8 +97,11 @@ async def _validation_handler(request: Request, error: RequestValidationError):
     # other existing endpoints keep FastAPI's standard 422 response.
     if request.url.path.startswith("/live"):
         return _error_response(
-            422, "validation_error", "Invalid request",
-            format_errors(error.errors(), drop_source=True))
+            422,
+            "validation_error",
+            "Invalid request",
+            format_errors(error.errors(), drop_source=True),
+        )
     return await request_validation_exception_handler(request, error)
 
 
@@ -123,6 +127,7 @@ def register_live(app: FastAPI) -> None:
 
 # --- Session store ----------------------------------------------------------------------
 
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -131,7 +136,9 @@ def _now() -> datetime:
 class _SessionState:
     session: Session
     events: list[StoredEvent] = field(default_factory=list)
-    seen_ids: set[str] = field(default_factory=set)  # Retain IDs even after their events leave history.
+    seen_ids: set[str] = field(
+        default_factory=set
+    )  # Retain IDs even after their events leave history.
     next_server_seq: int = 1
     last_pi_seq: int | None = None
     last_seen_at: datetime | None = None
@@ -175,9 +182,11 @@ def _get(session_id: str) -> _SessionState:
 def _check_hash(received: str, expected: str, what: str) -> None:
     if received != expected:
         raise LiveError(
-            409, "model_mismatch",
+            409,
+            "model_mismatch",
             f"Pi model hash differs from the backend's frozen model; {what} were not stored.",
-            [f"expected {expected}", f"received {received[:64]}"])
+            [f"expected {expected}", f"received {received[:64]}"],
+        )
 
 
 def _connection(state: _SessionState, now: datetime):
@@ -201,6 +210,7 @@ _ERRORS = {
 
 # --- Endpoints --------------------------------------------------------------------------
 
+
 @router.get("/limits", response_model=LiveLimits)
 def get_limits():
     """Batch size, history size and connection-state thresholds."""
@@ -208,11 +218,16 @@ def get_limits():
         max_events_per_batch=MAX_EVENTS_PER_BATCH,
         max_history_per_session=MAX_HISTORY_PER_SESSION,
         stale_after_seconds=STALE_AFTER_SECONDS,
-        offline_after_seconds=OFFLINE_AFTER_SECONDS)
+        offline_after_seconds=OFFLINE_AFTER_SECONDS,
+    )
 
 
-@router.post("/sessions", response_model=Session, status_code=201,
-             responses={422: _ERRORS[422], 503: _ERRORS[503]})
+@router.post(
+    "/sessions",
+    response_model=Session,
+    status_code=201,
+    responses={422: _ERRORS[422], 503: _ERRORS[503]},
+)
 def create_session(body: SessionCreate):
     """Start a live session (frontend). Returns the session_id the Pi must use."""
     return open_session(body)
@@ -227,21 +242,22 @@ def open_session(body: SessionCreate, *, paced_replay=False):
         created_at=_now(),
         stopped_at=None,
         model_id=predictor.model_id,
-        model_sha256=predictor.model_sha256)
+        model_sha256=predictor.model_sha256,
+    )
     with _LOCK:
         _SESSIONS[session.session_id] = _SessionState(session=session, paced_replay=paced_replay)
     return session
 
 
-@router.post("/sessions/{session_id}/stop", response_model=Session,
-             responses={404: _ERRORS[404]})
+@router.post("/sessions/{session_id}/stop", response_model=Session, responses={404: _ERRORS[404]})
 def stop_session(session_id: str):
     """Stop a session. Stopping an already stopped session returns it unchanged."""
     with _LOCK:
         state = _get(session_id)
         if state.session.state == "active":
             state.session = state.session.model_copy(
-                update={"state": "stopped", "stopped_at": _now()})
+                update={"state": "stopped", "stopped_at": _now()}
+            )
         return state.session
 
 
@@ -285,19 +301,24 @@ async def post_events(session_id: str, request: Request):
     try:
         payload = await request.json()
     except ValueError:
-        raise LiveError(422, "validation_error", "Invalid event batch",
-                        ["body must be valid JSON"])
-    if (isinstance(payload, dict) and isinstance(payload.get("events"), list)
-            and len(payload["events"]) > MAX_EVENTS_PER_BATCH):
+        raise LiveError(422, "validation_error", "Invalid event batch", ["body must be valid JSON"])
+    if (
+        isinstance(payload, dict)
+        and isinstance(payload.get("events"), list)
+        and len(payload["events"]) > MAX_EVENTS_PER_BATCH
+    ):
         raise LiveError(
-            413, "payload_too_large",
+            413,
+            "payload_too_large",
             f"A batch can hold at most {MAX_EVENTS_PER_BATCH} events",
-            [f"received {len(payload['events'])} events"])
+            [f"received {len(payload['events'])} events"],
+        )
     try:
         batch = EventBatch.model_validate(payload)
     except ValidationError as error:
-        raise LiveError(422, "validation_error", "Invalid event batch",
-                        format_errors(error.errors()))
+        raise LiveError(
+            422, "validation_error", "Invalid event batch", format_errors(error.errors())
+        )
 
     return ingest_events(session_id, batch)
 
@@ -323,16 +344,19 @@ def ingest_events(session_id: str, batch: EventBatch, *, paced_replay=False) -> 
                 gap = True
                 state.gaps_detected += 1
             state.seen_ids.add(event.event_id)
-            is_correct = (None if event.ground_truth is None
-                          else event.label == event.ground_truth)
-            state.events.append(StoredEvent(
-                **event.model_dump(),
-                server_seq=state.next_server_seq,
-                received_at=received_at,
-                correct=is_correct))
+            is_correct = None if event.ground_truth is None else event.label == event.ground_truth
+            state.events.append(
+                StoredEvent(
+                    **event.model_dump(),
+                    server_seq=state.next_server_seq,
+                    received_at=received_at,
+                    correct=is_correct,
+                )
+            )
             state.next_server_seq += 1
-            state.last_pi_seq = (event.pi_seq if state.last_pi_seq is None
-                                 else max(state.last_pi_seq, event.pi_seq))
+            state.last_pi_seq = (
+                event.pi_seq if state.last_pi_seq is None else max(state.last_pi_seq, event.pi_seq)
+            )
             state.total_received += 1
             if event.label == "malicious":
                 state.malicious += 1
@@ -352,8 +376,12 @@ def ingest_events(session_id: str, batch: EventBatch, *, paced_replay=False) -> 
             state.last_seen_at = received_at
 
         return EventBatchResult(
-            accepted=accepted, duplicates=duplicates, dropped_from_history=dropped,
-            last_pi_seq=state.last_pi_seq, gap_detected=gap)
+            accepted=accepted,
+            duplicates=duplicates,
+            dropped_from_history=dropped,
+            last_pi_seq=state.last_pi_seq,
+            gap_detected=gap,
+        )
 
 
 def note_replay_contact(session_id: str) -> None:
@@ -370,8 +398,11 @@ def fail_replay(session_id: str, message: str) -> None:
             state.replay_error = message
 
 
-@router.post("/sessions/{session_id}/heartbeat", status_code=204,
-             responses={k: _ERRORS[k] for k in (404, 409, 422, 503)})
+@router.post(
+    "/sessions/{session_id}/heartbeat",
+    status_code=204,
+    responses={k: _ERRORS[k] for k in (404, 409, 422, 503)},
+)
 def post_heartbeat(session_id: str, body: Heartbeat):
     """Keep the connection state 'connected' while the Pi has nothing to send."""
     predictor = _backend_model()
@@ -384,11 +415,14 @@ def post_heartbeat(session_id: str, body: Heartbeat):
     return Response(status_code=204)
 
 
-@router.get("/sessions/{session_id}/events", response_model=EventPage,
-            responses={404: _ERRORS[404]})
-def get_events(session_id: str,
-               after_seq: int = Query(0, ge=0),
-               limit: int = Query(100, ge=1, le=MAX_HISTORY_PER_SESSION)):
+@router.get(
+    "/sessions/{session_id}/events", response_model=EventPage, responses={404: _ERRORS[404]}
+)
+def get_events(
+    session_id: str,
+    after_seq: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=MAX_HISTORY_PER_SESSION),
+):
     """Return stored events with server_seq > after_seq (oldest first)."""
     with _LOCK:
         state = _get(session_id)
@@ -397,8 +431,12 @@ def get_events(session_id: str,
         return EventPage(events=page, next_after_seq=next_after)
 
 
-@router.get("/sessions/{session_id}/status", response_model=SessionStatus, response_model_exclude_unset=True,
-            responses={404: _ERRORS[404]})
+@router.get(
+    "/sessions/{session_id}/status",
+    response_model=SessionStatus,
+    response_model_exclude_unset=True,
+    responses={404: _ERRORS[404]},
+)
 def get_status(session_id: str):
     """Connection state and counters. Accuracy counters cover labelled events only."""
     with _LOCK:
@@ -418,7 +456,8 @@ def get_status(session_id: str):
             duplicates_ignored=state.duplicates_ignored,
             dropped_from_history=state.dropped_from_history,
             gaps_detected=state.gaps_detected,
-            history_limit=MAX_HISTORY_PER_SESSION)
+            history_limit=MAX_HISTORY_PER_SESSION,
+        )
         if state.paced_replay:
             if state.session.state == "stopped":
                 replay_state = "stopped"
@@ -430,6 +469,7 @@ def get_status(session_id: str):
                 replay_state = "playing"
             else:
                 replay_state = "preparing"
-            status.replay = ReplayProgress(state=replay_state, expected_events=PACED_REPLAY_SIZE,
-                                           error=state.replay_error)
+            status.replay = ReplayProgress(
+                state=replay_state, expected_events=PACED_REPLAY_SIZE, error=state.replay_error
+            )
         return status

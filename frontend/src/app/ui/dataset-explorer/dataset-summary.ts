@@ -21,11 +21,11 @@ type DatasetEvidence = {
 };
 
 function summarizeDataset(evidence: DatasetEvidence) {
-  const splits = evidence.splits.map(split => ({
+  const splits = evidence.splits.map((split) => ({
     ...split,
     records: split.benign + split.malicious,
   }));
-  const classBalance = classes.map(entry => ({
+  const classBalance = classes.map((entry) => ({
     ...entry,
     value: splits.reduce((total, split) => total + split[entry.key], 0),
   }));
@@ -63,15 +63,18 @@ export const datasetSummaries = {
     quality: [
       {
         label: 'Feature validation',
-        description: 'Each record was checked for finite numeric values in the fixed feature order. The running XGBoost model receives 115 unscaled features per record.',
+        description:
+          'Each record was checked for finite numeric values in the fixed feature order. The running XGBoost model receives 115 unscaled features per record.',
       },
       {
         label: 'Split protocol',
-        description: 'Rows with identical feature vectors stay in the same split.',
+        description:
+          'Rows with identical feature vectors stay in the same split.',
       },
       {
         label: 'Repeated observations',
-        description: 'The splits retain repeated rows to preserve the recorded traffic distribution.',
+        description:
+          'The splits retain repeated rows to preserve the recorded traffic distribution.',
       },
     ],
   }),
@@ -87,11 +90,13 @@ export const datasetSummaries = {
     quality: [
       {
         label: 'Input selection',
-        description: 'Source identifiers and target fields are excluded from the predictors.',
+        description:
+          'Source identifiers and target fields are excluded from the predictors.',
       },
       {
         label: 'Preprocessing',
-        description: 'Scaling and category vocabularies were fitted on the training split.',
+        description:
+          'Scaling and category vocabularies were fitted on the training split.',
       },
       {
         label: 'A2 baseline evaluation',

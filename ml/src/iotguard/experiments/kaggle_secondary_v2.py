@@ -613,8 +613,10 @@ def run(mode, *, package_directory=None, smoke_receipt=None):
             if not smoke_receipt:
                 raise ValueError("Full requires explicit Smoke run_status.json path")
             receipt_path = Path(smoke_receipt).resolve()
-            if not any(receipt_path.is_relative_to(base) for base in
-                       (Path("/kaggle/input"), Path("/kaggle/working"))):
+            if not any(
+                receipt_path.is_relative_to(base)
+                for base in (Path("/kaggle/input"), Path("/kaggle/working"))
+            ):
                 raise ValueError("Smoke receipt must be a Kaggle input or working artifact")
             accepted = json.loads(receipt_path.read_bytes())
             accept_smoke(accepted, identity, plan)

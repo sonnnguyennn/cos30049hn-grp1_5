@@ -12,8 +12,10 @@ from iotguard.data.bot_iot_secondary_v2 import V2Preprocessor
 
 def fixture():
     numeric = np.arange(30, dtype=np.float64).reshape(3, 10)
-    categorical = np.array([["e", "tcp", "CON"], ["e *", "udp", "INT"],
-                            ["reserved_unknown:flgs", "tcp", "CON"]], dtype=object)
+    categorical = np.array(
+        [["e", "tcp", "CON"], ["e *", "udp", "INT"], ["reserved_unknown:flgs", "tcp", "CON"]],
+        dtype=object,
+    )
     reference = V2Preprocessor()
     reference.fit_chunk(numeric[:1], categorical[:1], partition="TRAIN")
     reference.fit_chunk(numeric[1:], categorical[1:], partition="TRAIN")
@@ -39,8 +41,9 @@ def test_train_only_moments_generic_unknown_and_no_vocab_learning():
     # A source string resembling a display name remains a distinct known source category.
     known = portable.category_codes(cats)
     assert known[2, 0] != state["unknown"]["flgs"]["index"]
-    np.testing.assert_array_equal(reference.transform(numeric, cats),
-                                  portable.transform(numeric, cats))
+    np.testing.assert_array_equal(
+        reference.transform(numeric, cats), portable.transform(numeric, cats)
+    )
 
 
 @pytest.mark.parametrize("partition", ["VALIDATION", "TEST", "train"])
@@ -52,8 +55,10 @@ def test_heldout_fit_rejected(partition):
     assert all(not v for v in reference.vocabulary.values())
 
 
-@pytest.mark.parametrize("bad", ["", " e", "e ", "NaN", "null", "NONE", None,
-                                {"kind": "reserved_unknown", "field": "flgs"}])
+@pytest.mark.parametrize(
+    "bad",
+    ["", " e", "e ", "NaN", "null", "NONE", None, {"kind": "reserved_unknown", "field": "flgs"}],
+)
 def test_invalid_category_is_not_unknown(bad):
     _, state, numeric, _ = fixture()
     portable = PortablePreprocessor(state)
@@ -71,7 +76,7 @@ def test_invalid_numeric_values(bad):
 
 def test_integer_precision_and_invalid_code():
     numeric = np.ones((1, 10), dtype=np.int64)
-    numeric[0, 0] = 2**53+1
+    numeric[0, 0] = 2**53 + 1
     with pytest.raises(ValueError, match="count"):
         validate_inputs(numeric, [["e", "tcp", "CON"]])
     _, state, nums, cats = fixture()
@@ -88,7 +93,7 @@ def test_serialized_state_tampering_and_fit_seal():
         reference.fit_chunk(numeric, cats, partition="TRAIN")
     with pytest.raises(ValueError):
         reference.finalize()
-    for key, value in (("encoded_features", ["wrong"]), ("scale", [0.0]*10)):
+    for key, value in (("encoded_features", ["wrong"]), ("scale", [0.0] * 10)):
         broken = copy.deepcopy(state)
         broken[key] = value
         with pytest.raises(ValueError):
