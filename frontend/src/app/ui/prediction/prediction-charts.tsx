@@ -141,7 +141,7 @@ export default function PredictionCharts({ rows, total, threshold, fileBase }: P
     const benign = rows.length - charts.malicious;
 
     return (
-        <div className="grid min-w-0 gap-3">
+        <div className="grid min-w-0 gap-3 @min-[46rem]:grid-cols-2 @min-[46rem]:[&>section:last-child]:col-span-2">
             <ChartCard title="Predicted labels" note={scope} fileName={`${fileBase}-labels.png`} config={charts.labels}>
                 <p className="text-gray-500">{benign} benign · {charts.malicious} malicious ({Math.round((charts.malicious / rows.length) * 100)}% malicious)</p>
             </ChartCard>

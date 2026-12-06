@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, ShieldAlert, ShieldCheck } from 'lucide-react';
 import PredictionCharts from './prediction-charts';
 import PredictionFilters, { applyFilters, emptyFilters, isFiltered } from './prediction-filters';
 import PredictionTable from './prediction-table';
@@ -29,6 +29,8 @@ function AnalysisResults({ result }: { result: Analysis }) {
     const rows = useMemo(() => applyFilters(result.results, filters), [result.results, filters]);
 
     const { summary, runtime } = result;
+    const hasMalicious = summary.malicious > 0;
+    const ResultIcon = hasMalicious ? ShieldAlert : ShieldCheck;
     const detailGroups = [
         {
             title: 'File & processing',
@@ -63,12 +65,21 @@ function AnalysisResults({ result }: { result: Analysis }) {
 
     return (
         <section className="flex min-w-0 w-full flex-col gap-4 rounded-3xl bg-white p-4 text-gray-700 sm:p-5">
-            <header>
+            <header className="space-y-2">
                 <h2 className="text-xl font-semibold text-gray-900">Results</h2>
-                <p className="mt-1">{summary.malicious.toLocaleString()} of {summary.rows.toLocaleString()} records flagged by the model.</p>
+                {summary.rows > 0 && (
+                    <p className={`inline-flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${hasMalicious ? 'bg-rose-50 text-rose-800' : 'bg-[#DDF1EA] text-[#0E5F4D]'}`}>
+                        <ResultIcon size={18} className="shrink-0" aria-hidden="true" />
+                        <span>
+                            {hasMalicious
+                                ? `${summary.malicious.toLocaleString()} of ${summary.rows.toLocaleString()} records flagged as malicious`
+                                : 'All records classified as benign'}
+                        </span>
+                    </p>
+                )}
             </header>
 
-            <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#F2F5F4] p-3 sm:p-4 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-gray-900 [&_dt]:text-sm">
+            <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#F2F5F4] p-3 sm:p-4 @min-[46rem]:grid-cols-4 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-gray-900 [&_dt]:text-sm">
                 <div><dt>Records / features</dt><dd>{summary.rows.toLocaleString()} / {summary.features}</dd></div>
                 <div><dt>Benign / malicious</dt><dd>{summary.benign.toLocaleString()} / {summary.malicious.toLocaleString()}</dd></div>
                 <div>

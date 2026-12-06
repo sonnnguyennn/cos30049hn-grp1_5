@@ -47,7 +47,9 @@ export default function EdgeBenchmarkPage() {
             <button className={primaryReplayButton} onClick={() => void run()} disabled={!device || running}>
               {running ? 'Benchmark running…' : 'Run benchmark'}
             </button>
-            {running && <span role="status" className="text-sm text-gray-700">Measuring inference on the Pi.</span>}
+            <span role="status" className={result ? 'text-sm text-[#0E5F4D]' : 'text-sm text-gray-700'}>
+              {running ? 'Measuring inference on the Pi.' : result ? 'Benchmark complete. Results are ready.' : null}
+            </span>
           </div>
           {error && <p role="alert" className="mt-3 text-rose-800">{error}</p>}
         </section>

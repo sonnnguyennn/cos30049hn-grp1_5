@@ -9,8 +9,8 @@ export default function Page() {
     const [error, setError] = useState("");
 
     return (
-        <main className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]">
-            <InputPrediction error={error} setResult={setResult} setError={setError} />
+        <main className="@container grid min-w-0 gap-4">
+            <InputPrediction completedRows={result?.summary.rows} error={error} setResult={setResult} setError={setError} />
             <ManualResults result={result} />
         </main>
     );
