@@ -1,5 +1,6 @@
 'use client';
 
+import Box from '@mui/material/Box';
 import { CircleCheck, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,7 +23,7 @@ export default function CompletionToast({
   }, [onClose]);
 
   return createPortal(
-    <div
+    <Box
       className={`fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-2xl border border-[#BFE5D7] bg-white p-3 text-gray-900 shadow-lg sm:inset-x-auto sm:top-5 sm:right-5 sm:bottom-auto sm:w-80 ${styles.enter}`}
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#DDF1EA] text-[#127A63]">
@@ -40,7 +41,7 @@ export default function CompletionToast({
       >
         <X size={18} aria-hidden="true" />
       </button>
-    </div>,
+    </Box>,
     document.body,
   );
 }

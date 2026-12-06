@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorNotice from '@/app/ui/error-notice';
 import { useCallback, useState } from 'react';
 import { runPiBenchmark, type PiBenchmark, type PiDevice } from '../pi-api';
 import CompletionToast from '@/app/ui/completion-toast';
@@ -77,11 +78,7 @@ export default function EdgeBenchmarkPage() {
               {running && 'Measuring inference on the Pi.'}
             </span>
           </div>
-          {error && (
-            <p role="alert" className="mt-3 text-rose-800">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNotice>{error}</ErrorNotice>}
         </section>
         {result && (
           <section className="mt-5 min-w-0" aria-label="Benchmark result">

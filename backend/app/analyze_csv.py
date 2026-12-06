@@ -220,20 +220,23 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
     ):
         raise RuntimeError("Model returned invalid probabilities")
     malicious = probabilities >= THRESHOLD
+    malicious_count = int(malicious.sum())
     results = []
-    for i, probability in enumerate(probabilities):
+    predictions = zip(probabilities, malicious, metadata, strict=True)
+    for number, (probability, is_malicious, sample) in enumerate(predictions, start=1):
         score = float(probability)
-        label = "malicious" if malicious[i] else "benign"
-        truth = metadata[i]["ground_truth"]
+        benign_probability = 1 - score
+        label = "malicious" if is_malicious else "benign"
+        truth = sample["ground_truth"]
         results.append(
             {
-                "row": i + 1,
-                "sample_name": metadata[i]["sample_name"],
+                "row": number,
+                "sample_name": sample["sample_name"],
                 "label": label,
                 "score": score,
                 "probability_malicious": score,
-                "probability_benign": 1 - score,
-                "confidence": score if malicious[i] else 1 - score,
+                "probability_benign": benign_probability,
+                "confidence": score if is_malicious else benign_probability,
                 "ground_truth": truth,
                 "correct": label == truth if truth is not None else None,
             }
@@ -248,8 +251,8 @@ def analyze_rows(rows, names, *, metadata=None, filename=None, input_format=None
         "summary": {
             "rows": len(rows),
             "features": len(names),
-            "benign": int((~malicious).sum()),
-            "malicious": int(malicious.sum()),
+            "benign": len(rows) - malicious_count,
+            "malicious": malicious_count,
             "file_name": filename,
             "input_format": input_format,
             "file_size_bytes": None,

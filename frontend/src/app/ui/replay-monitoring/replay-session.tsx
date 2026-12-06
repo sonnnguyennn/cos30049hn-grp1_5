@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box';
+import ErrorNotice from '@/app/ui/error-notice';
 import { useEffect, useRef, useState } from 'react';
 import { ApiRequestError } from '@/app/dashboard/api';
 import {
@@ -141,15 +143,14 @@ export default function ReplaySession({
   const failed = status?.replay?.state === 'failed';
   const missing = pollError?.kind === 'missing';
   const ended = stopped || missing || completed || failed;
-  const sessionLabel = missing
-    ? 'Session unavailable'
-    : status?.replay
-      ? replayLabels[status.replay.state]
-      : stopped
-        ? 'Replay stopped'
-        : status
-          ? 'Replay active'
-          : 'Checking replay';
+  let sessionLabel = 'Checking replay';
+  if (missing) {
+    sessionLabel = 'Session unavailable';
+  } else if (status?.replay) {
+    sessionLabel = replayLabels[status.replay.state];
+  } else if (status) {
+    sessionLabel = stopped ? 'Replay stopped' : 'Replay active';
+  }
   const connection =
     status && !status.replay && !ended && !pollError
       ? connectionDisplay[status.connection]
@@ -228,30 +229,19 @@ export default function ReplaySession({
             <span>—</span>
           )}
           {connection && (
-            <span
+            <Box
+              component="span"
               role="status"
               className={`rounded-full px-2.5 py-1 text-sm font-semibold ${connection[1]}`}
             >
               {connection[0]}
-            </span>
+            </Box>
           )}
         </div>
-        {actionError && (
-          <p className="mt-3 text-rose-800" role="alert">
-            {actionError}
-          </p>
-        )}
-        {failed && (
-          <p className="mt-3 text-rose-800" role="alert">
-            {status?.replay?.error}
-          </p>
-        )}
+        {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
+        {failed && <ErrorNotice>{status?.replay?.error}</ErrorNotice>}
       </section>
-      {pollError && (
-        <p className="mt-3 text-rose-800" role="alert">
-          {pollError.message}
-        </p>
-      )}
+      {pollError && <ErrorNotice>{pollError.message}</ErrorNotice>}
 
       <h3 className="mt-5 text-lg font-semibold">Replay results</h3>
       <ReplayMetrics status={status} />

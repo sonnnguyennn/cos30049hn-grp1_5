@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorNotice from '@/app/ui/error-notice';
 import { useCallback, useId, useState, type SubmitEvent } from 'react';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import CompletionToast from '@/app/ui/completion-toast';
@@ -128,11 +129,7 @@ export default function InputPrediction({ error, setResult, setError }: Props) {
               </button>
             </div>
           </form>
-          {error && (
-            <p role="alert" className="mt-3 text-rose-800">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNotice>{error}</ErrorNotice>}
         </div>
       </div>
     </section>

@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorNotice from '@/app/ui/error-notice';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -107,14 +108,12 @@ export default function Page() {
           </button>
         </div>
         {error && (
-          <p role="alert" className="px-6 pb-5 text-red-700">
-            {error}
-          </p>
+          <ErrorNotice className="px-6 pb-5 text-red-700">{error}</ErrorNotice>
         )}
         {exportError && (
-          <p role="alert" className="px-6 pb-5 text-red-700">
+          <ErrorNotice className="px-6 pb-5 text-red-700">
             {exportError}
-          </p>
+          </ErrorNotice>
         )}
         <TableContainer
           sx={{ maxHeight: 650 }}

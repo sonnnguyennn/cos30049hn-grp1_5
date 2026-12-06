@@ -1,3 +1,4 @@
+import ErrorNotice from '@/app/ui/error-notice';
 import type { FormEvent } from 'react';
 import { primaryReplayButton } from './replay-ui';
 
@@ -21,11 +22,7 @@ export default function ReplayStartForm({
           {starting ? 'Starting…' : 'Start replay'}
         </button>
       </form>
-      {error && (
-        <p className="mt-3 text-rose-800" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
     </section>
   );
 }

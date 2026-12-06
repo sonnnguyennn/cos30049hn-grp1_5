@@ -84,28 +84,30 @@ type Rows = Analysis['results'];
 type Props = { rows: Rows; total: number; threshold: number; fileBase: string };
 
 function buildCharts(rows: Rows, threshold: number) {
-  const malicious = rows.filter((row) => row.label === 'malicious').length;
-
   const bins = Array.from({ length: 10 }, (_, i) => ({
     range: `${i / 10}–${(i + 1) / 10}`,
     benign: 0,
     malicious: 0,
   }));
-  for (const row of rows)
-    bins[Math.min(9, Math.floor(row.probability_malicious * 10))][row.label] +=
-      1;
+  let malicious = 0;
+  for (const row of rows) {
+    const bin = Math.min(9, Math.floor(row.probability_malicious * 10));
+    bins[bin][row.label] += 1;
+    if (row.label === 'malicious') malicious += 1;
+  }
 
   const ordered = [...rows].sort((a, b) => a.row - b.row);
   const block = Math.ceil(ordered.length / 1000);
   const points: Rows = [];
-  for (let i = 0; i < ordered.length; i += block) {
-    points.push(
-      ordered
-        .slice(i, i + block)
-        .reduce((a, b) =>
-          b.probability_malicious > a.probability_malicious ? b : a,
-        ),
-    );
+  for (let start = 0; start < ordered.length; start += block) {
+    const end = Math.min(start + block, ordered.length);
+    let highest = ordered[start];
+    for (let i = start + 1; i < end; i += 1) {
+      if (ordered[i].probability_malicious > highest.probability_malicious) {
+        highest = ordered[i];
+      }
+    }
+    points.push(highest);
   }
   const dots = (label: TrafficLabel) =>
     points

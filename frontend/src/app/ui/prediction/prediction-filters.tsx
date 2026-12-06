@@ -16,17 +16,21 @@ export const menuItemSx = {
 
 export function applyFilters(rows: Analysis['results'], filters: Filters) {
   const query = filters.query.trim().toLowerCase();
-  return rows.filter(
-    (row) =>
-      (!query ||
-        row.sample_name.toLowerCase().includes(query) ||
-        String(row.row).includes(query)) &&
-      (filters.prediction === 'all' || row.label === filters.prediction) &&
-      (filters.match === 'all' ||
-        (filters.match === 'unknown'
-          ? row.correct === null
-          : row.correct === (filters.match === 'correct'))),
-  );
+  return rows.filter((row) => {
+    if (
+      query &&
+      !row.sample_name.toLowerCase().includes(query) &&
+      !String(row.row).includes(query)
+    ) {
+      return false;
+    }
+    if (filters.prediction !== 'all' && row.label !== filters.prediction) {
+      return false;
+    }
+    if (filters.match === 'all') return true;
+    if (filters.match === 'unknown') return row.correct === null;
+    return row.correct === (filters.match === 'correct');
+  });
 }
 
 export function isFiltered(filters: Filters) {

@@ -1,5 +1,6 @@
 'use client';
 
+import Box from '@mui/material/Box';
 import { useId, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, ShieldAlert, ShieldCheck } from 'lucide-react';
 import PredictionCharts from './prediction-charts';
@@ -105,7 +106,7 @@ function AnalysisResults({ result }: { result: Analysis }) {
     <section className="flex min-w-0 w-full flex-col gap-4 rounded-3xl bg-white p-4 text-gray-700 sm:p-5">
       <h2 className="text-xl font-semibold text-gray-900">Results</h2>
       {summary.rows > 0 && (
-        <div
+        <Box
           className={`flex w-full min-w-0 items-start gap-3 rounded-2xl p-4 sm:items-center sm:gap-4 sm:p-5 ${hasMalicious ? 'bg-rose-50 text-rose-800' : 'bg-[#DDF1EA] text-[#0E5F4D]'}`}
         >
           <span
@@ -125,7 +126,7 @@ function AnalysisResults({ result }: { result: Analysis }) {
                 : `${summary.rows.toLocaleString()} ${summary.rows === 1 ? 'record' : 'records'} processed`}
             </p>
           </div>
-        </div>
+        </Box>
       )}
 
       <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#F2F5F4] p-3 sm:p-4 @min-[46rem]:grid-cols-4 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-gray-900 [&_dt]:text-sm">

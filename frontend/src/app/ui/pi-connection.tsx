@@ -1,5 +1,7 @@
 'use client';
 
+import Box from '@mui/material/Box';
+import ErrorNotice from '@/app/ui/error-notice';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check } from 'lucide-react';
 import { connectPi, getPi, type PiDevice } from '@/app/dashboard/pi-api';
@@ -37,6 +39,17 @@ export default function PiConnection({
   const { device = null, checkedAt, error } = connection ?? {};
   const connected = device !== null;
 
+  let statusLabel = 'Connect a Raspberry Pi';
+  if (connected) {
+    statusLabel = 'Pi connected';
+  } else if (checking === 'pair') {
+    statusLabel = 'Pairing Pi…';
+  } else if (checking === 'status') {
+    statusLabel = 'Checking Pi…';
+  } else if (error) {
+    statusLabel = 'Pi unavailable';
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     void checkResult(getPi(controller.signal)).then((result) => {
@@ -69,7 +82,8 @@ export default function PiConnection({
   }
 
   return (
-    <section
+    <Box
+      component="section"
       aria-label="Pi connection"
       className={`mt-4 rounded-2xl border p-4 ${connected ? 'border-[#BFE5D7] bg-[#E8F5EE]' : 'border-gray-200 bg-white'}`}
     >
@@ -82,17 +96,9 @@ export default function PiConnection({
             {connected && (
               <Check className="shrink-0" size={20} aria-hidden="true" />
             )}
-            {connected
-              ? 'Pi connected'
-              : checking === 'pair'
-                ? 'Pairing Pi…'
-                : checking
-                  ? 'Checking Pi…'
-                  : error
-                    ? 'Pi unavailable'
-                    : 'Connect a Raspberry Pi'}
+            {statusLabel}
           </p>
-          {connected && device && (
+          {device && (
             <p
               className="mt-1 break-words text-gray-700"
               title={device.model_sha256}
@@ -167,11 +173,7 @@ export default function PiConnection({
           </button>
         </form>
       )}
-      {!checking && error && (
-        <p className="mt-3 text-rose-800" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
+      {!checking && error && <ErrorNotice>{error}</ErrorNotice>}
+    </Box>
   );
 }

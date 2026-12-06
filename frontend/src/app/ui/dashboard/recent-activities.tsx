@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorNotice from '@/app/ui/error-notice';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
@@ -40,9 +41,7 @@ export default function RecentActivities() {
         </span>
       </div>
       {error ? (
-        <p role="alert" className="text-base text-red-700">
-          {error}
-        </p>
+        <ErrorNotice className="text-base text-red-700">{error}</ErrorNotice>
       ) : runs === null ? (
         <p className="text-gray-600">Loading recent analyses…</p>
       ) : runs.length === 0 ? (
